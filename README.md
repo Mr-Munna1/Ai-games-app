@@ -50,6 +50,7 @@ npm run build
 - [Game discovery](docs/GAME_DISCOVERY.md)
 - [Creator profiles](docs/CREATOR_PROFILES.md)
 - [Community interactions](docs/COMMUNITY_INTERACTIONS.md)
+- [Notifications and player activity](docs/NOTIFICATIONS_AND_ACTIVITY.md)
 
 ## Stage tracking
 - Stage 0: project foundation
@@ -68,6 +69,7 @@ npm run build
 - Stage 13: live catalog search, dynamic genre filters, popular/recent sorting, and locally saved games
 - Stage 14: public creator profiles, creator portfolios, aggregate creator stats, and creator attribution on game pages
 - Stage 15: creator follows, moderated game ratings/reviews, helpful votes, and content reporting
+- Stage 16: in-app notifications, notification preferences, and private recently played history
 
 ## Deployment status
-Authentication and database features require a separately configured Supabase project, allowed redirect URLs, email settings and environment variables. Database migrations must be applied in order (0001–0010) for the current account, publishing, runtime, creator-profile, and community schema. Stage 13 discovery requires the public catalog view from migration 0008. Stage 14 creator profiles require migration 0009; Stage 15 community interactions require migration 0010 and a separate trusted moderation workflow. Repository code alone does not mean the remote database or live sign-in flow is configured.
+Authentication and database features require a separately configured Supabase project, allowed redirect URLs, email settings and environment variables. Database migrations must be applied in order (0001–0010) for the current account, publishing, runtime, creator-profile, and community schema. Stage 13 discovery requires the public catalog view from migration 0008. Stage 14 creator profiles require migration 0009; Stage 15 community interactions require migration 0010 and a separate trusted moderation workflow. Stage 16 notifications and player activity require migration 0011. Repository code alone does not mean the remote database or live sign-in flow is configured.
