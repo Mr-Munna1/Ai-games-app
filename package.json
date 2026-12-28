@@ -11,7 +11,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "worker:validate": "node workers/validate-game-build.mjs"
+    "worker:validate": "node workers/validate-game-build.mjs",
+    "worker:publish-runtime": "node workers/publish-runtime-build.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.7.0",
