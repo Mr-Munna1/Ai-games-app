@@ -54,6 +54,33 @@ function toZipBytes(value: string): Uint8Array {
   return bytes;
 }
 
+const projectTemplates: Record<string, { title: string; description: string; genre: string; files: ProjectFiles }> = {
+  platformer: {
+    title: "Neon Jump", description: "A one-screen platform jumping game starter.", genre: "Platformer",
+    files: {
+      "index.html": "<!doctype html>\\n<html lang=\\\"en\\\"><head><meta charset=\\\"UTF-8\\\"><meta name=\\\"viewport\\\" content=\\\"width=device-width,initial-scale=1\\\"><title>Neon Jump</title><link rel=\\\"stylesheet\\\" href=\\\"styles.css\\\"></head><body><main id=\\\"game\\\"><h1>NEON JUMP</h1><p>Tap or press Space to jump.</p><canvas id=\\\"stage\\\" width=\\\"640\\\" height=\\\"360\\\"></canvas><p id=\\\"score\\\">Score: 0</p></main><script src=\\\"game.js\\\"></script></body></html>",
+      "styles.css": "body{margin:0;background:#101722;color:#f4f7fb;font-family:system-ui;text-align:center}main{max-width:680px;margin:auto;padding:20px}canvas{width:100%;max-width:640px;background:linear-gradient(#162d46,#0b1019);border:1px solid #6ee7b7;border-radius:12px;touch-action:manipulation}p{color:#a9b7c8}",
+      "game.js": "const canvas=document.querySelector('#stage'),ctx=canvas.getContext('2d');let y=280,vy=0,score=0;function jump(){if(y>=280)vy=-12}addEventListener('keydown',e=>{if(e.code==='Space')jump()});canvas.addEventListener('pointerdown',jump);function frame(){ctx.clearRect(0,0,640,360);ctx.fillStyle='#6ee7b7';ctx.fillRect(0,320,640,40);vy+=.55;y=Math.min(280,y+vy);if(y===280)vy=0;ctx.fillStyle='#fbbf24';ctx.fillRect(90,y,38,40);score++;document.querySelector('#score').textContent='Score: '+Math.floor(score/8);requestAnimationFrame(frame)}frame();"
+    }
+  },
+  puzzle: {
+    title: "Tile Connect", description: "A simple interactive tile puzzle starter.", genre: "Puzzle",
+    files: {
+      "index.html": "<!doctype html>\\n<html lang=\\\"en\\\"><head><meta charset=\\\"UTF-8\\\"><meta name=\\\"viewport\\\" content=\\\"width=device-width,initial-scale=1\\\"><title>Tile Connect</title><link rel=\\\"stylesheet\\\" href=\\\"styles.css\\\"></head><body><main><h1>Tile Connect</h1><p>Find the matching pairs.</p><div id=\\\"board\\\" aria-label=\\\"Puzzle board\\\"></div><button id=\\\"reset\\\">Shuffle</button><p id=\\\"status\\\" aria-live=\\\"polite\\\">Choose two tiles.</p></main><script src=\\\"game.js\\\"></script></body></html>",
+      "styles.css": "body{margin:0;min-height:100vh;display:grid;place-items:center;background:#101722;color:#f4f7fb;font-family:system-ui}main{width:min(92vw,460px);text-align:center}#board{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:20px 0}.tile{aspect-ratio:1;border:1px solid #38506a;border-radius:10px;background:#1b2b3d;color:#a8f078;font-size:24px}.tile:focus-visible,button:focus-visible{outline:3px solid #a8f078}button{padding:10px 18px;border:0;border-radius:7px;background:#a8f078;color:#101722;font-weight:700}",
+      "game.js": "const board=document.querySelector('#board'),status=document.querySelector('#status');let first=null,matched=0,values=[];function shuffle(){values=['◆','●','▲','★','◆','●','▲','★'].sort(()=>Math.random()-.5);first=null;matched=0;board.innerHTML='';values.forEach((v,i)=>{const b=document.createElement('button');b.className='tile';b.textContent='?';b.setAttribute('aria-label','Hidden tile '+(i+1));b.onclick=()=>{if(b.disabled||b===first)return;b.textContent=v;if(!first){first=b;return}if(first.textContent===v){first.disabled=true;b.disabled=true;matched+=2;status.textContent=matched===8?'Puzzle solved!':'Match found.';first=null}else{const prev=first;first=null;setTimeout(()=>{prev.textContent='?';b.textContent='?'},650)}};board.append(b)})}document.querySelector('#reset').onclick=shuffle;shuffle();"
+    }
+  },
+  space: {
+    title: "Orbit Dash", description: "A quick reflex space dodging game starter.", genre: "Arcade",
+    files: {
+      "index.html": "<!doctype html>\\n<html lang=\\\"en\\\"><head><meta charset=\\\"UTF-8\\\"><meta name=\\\"viewport\\\" content=\\\"width=device-width,initial-scale=1\\\"><title>Orbit Dash</title><link rel=\\\"stylesheet\\\" href=\\\"styles.css\\\"></head><body><main><h1>Orbit Dash</h1><p>Move with ← → or tap the sides.</p><canvas id=\\\"game\\\" width=\\\"480\\\" height=\\\"520\\\"></canvas><p id=\\\"score\\\">Score: 0</p></main><script src=\\\"game.js\\\"></script></body></html>",
+      "styles.css": "body{margin:0;background:#090f1c;color:#f3f6fb;font-family:system-ui;text-align:center}main{width:min(94vw,500px);margin:auto;padding:12px}canvas{width:100%;max-height:68vh;background:radial-gradient(circle,#172a47,#080d18);border:1px solid #54759b;border-radius:12px;touch-action:pan-y}",
+      "game.js": "const c=document.querySelector('#game'),x=c.getContext('2d');let px=220,ob=[],score=0,dead=false;function move(e){const r=c.getBoundingClientRect();px=Math.max(12,Math.min(448,(e.clientX-r.left)/r.width*480-16))}c.addEventListener('pointermove',move);addEventListener('keydown',e=>{if(e.key==='ArrowLeft')px-=24;if(e.key==='ArrowRight')px+=24});function loop(){x.clearRect(0,0,480,520);x.fillStyle='#a8f078';x.fillRect(px,455,32,32);if(Math.random()<.035)ob.push({x:Math.random()*450,y:-20});ob.forEach(o=>{o.y+=3+score/500;x.fillStyle='#fb7185';x.fillRect(o.x,o.y,22,22);if(o.y>430&&o.y<490&&Math.abs(o.x-px)<25)dead=true});ob=ob.filter(o=>o.y<540);score++;document.querySelector('#score').textContent=dead?'Game over · Score '+score:'Score: '+score;if(!dead)requestAnimationFrame(loop)}loop();"
+    }
+  }
+};
+
 const examples = [
   "A colourful one-screen platform game where a small robot jumps over obstacles and collects stars. Include touch buttons for mobile.",
   "A relaxing puzzle game where players rotate tiles to connect a path from the start to the finish.",
@@ -192,6 +219,26 @@ export function AiGameWorkbench() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Version could not be restored."); }
   }
 
+  function applyTemplate(key: string) {
+    const template = projectTemplates[key];
+    if (!template) return;
+    if ((Object.keys(files).length > 3 || Object.values(files).some((value) => value.length > 0)) && !window.confirm("Replace the current editor contents with this template? Save your project first if you want to keep it.")) return;
+    setTitle(template.title); setDescription(template.description); setGenre(template.genre);
+    setFiles(template.files); setSelectedFile("index.html"); setProjectId(null); setVersions([]);
+    setAssistResult(""); setNotice("Template loaded. Customize it, then save as a new project."); setError("");
+  }
+
+  function renameAsset() {
+    if (!selectedFile.startsWith("assets/")) return;
+    const nextName = window.prompt("New asset filename", selectedFile.slice(7));
+    if (!nextName || nextName === selectedFile.slice(7)) return;
+    const safeName = nextName.replace(/[^a-zA-Z0-9._-]/g, "-");
+    const nextPath = "assets/" + safeName;
+    if (!safeFileName(nextPath) || files[nextPath] !== undefined) { setError("That asset name is invalid or already used."); return; }
+    setFiles((current) => { const next = { ...current, [nextPath]: current[selectedFile] }; delete next[selectedFile]; return next; });
+    setSelectedFile(nextPath); setNotice("Asset renamed. Update any references in your game code if needed."); setError("");
+  }
+
   function addFile() {
     const name = window.prompt("New file path (example: scripts/level-two.js)");
     if (!name) return;
@@ -243,6 +290,14 @@ export function AiGameWorkbench() {
       <div className="ai-library-heading"><div><span className="section-kicker">YOUR PROJECT WORKSPACE</span><h2>Saved projects</h2></div><button type="button" onClick={() => { setTitle("Untitled Game"); setDescription(""); setFiles(starterFiles); setProjectId(null); setVersions([]); setSelectedFile("index.html"); setNotice("New multi-file project ready."); setError(""); }}>+ New project</button></div>
       {projects.length ? <div className="ai-project-list">{projects.map((project) => <button className={"ai-project-item" + (project.id === projectId ? " active" : "")} type="button" key={project.id} onClick={() => openProject(project)}><span><strong>{project.title}</strong><small>{project.genre} · Version {project.current_version}</small></span><small>{new Date(project.updated_at).toLocaleDateString()}</small></button>)}</div> : <p className="ai-library-empty">Your saved projects will appear here.</p>}
     </section>
+    <section className="ai-template-panel">
+      <div><span className="section-kicker">START WITH A BLUEPRINT</span><h2>Game templates</h2><p>Choose a working starter project, then customize its code and assets.</p></div>
+      <div className="ai-template-grid">
+        <button type="button" onClick={() => applyTemplate("platformer")}><span className="ai-template-icon">↗</span><strong>Neon Jump</strong><small>Platformer · Canvas controls</small></button>
+        <button type="button" onClick={() => applyTemplate("puzzle")}><span className="ai-template-icon">◇</span><strong>Tile Connect</strong><small>Puzzle · Matching mechanics</small></button>
+        <button type="button" onClick={() => applyTemplate("space")}><span className="ai-template-icon">✦</span><strong>Orbit Dash</strong><small>Arcade · Reflex dodging</small></button>
+      </div>
+    </section>
     <section className="ai-prompt-card">
       <div className="ai-prompt-heading"><div><span className="section-kicker">01 / CREATE A GAME</span><h2>Describe what you want to build.</h2><p>Generate a first build, then work across its project files.</p></div><span className="ai-studio-mark">✳</span></div>
       <label className="ai-field-label" htmlFor="ai-game-prompt">GAME CONCEPT</label>
@@ -259,8 +314,8 @@ export function AiGameWorkbench() {
     <section className="ai-multifile-workspace">
       <header className="ai-multifile-heading"><div><span className="section-kicker">02 / PROJECT FILES</span><input className="ai-project-title-input" aria-label="Project title" value={title} maxLength={70} onChange={(event) => setTitle(event.target.value)} /><textarea className="ai-project-description-input" aria-label="Project description" value={description} maxLength={240} onChange={(event) => setDescription(event.target.value)} placeholder="Project description" /></div><div className="ai-multifile-actions"><button type="button" onClick={() => void saveProject()} disabled={saving}>{saving ? "Saving…" : "Save project"}</button><button type="button" onClick={downloadZip}>Export ZIP</button></div></header>
       <div className="ai-file-workspace">
-        <aside className="ai-file-sidebar"><div className="ai-file-sidebar-head"><strong>FILES</strong><button type="button" onClick={addFile}>+ File</button></div>{fileNames.map((name) => <button key={name} type="button" className={"ai-file-entry" + (name === selectedFile ? " active" : "")} onClick={() => setSelectedFile(name)}><span>{name.startsWith("assets/") ? "▧" : name.endsWith(".css") ? "◈" : name.endsWith(".js") ? "JS" : "◇"}</span>{name}</button>)}<label className="ai-import-asset">Import image / audio<input type="file" accept="image/*,audio/*" onChange={importAsset} /></label></aside>
-        <div className="ai-file-editor"><div className="ai-file-editor-head"><strong>{selectedFile}</strong><span>{files[selectedFile]?.length.toLocaleString() ?? 0} chars</span><button type="button" disabled={selectedFile === "index.html"} onClick={() => { setFiles((current) => { const next = { ...current }; delete next[selectedFile]; return next; }); setSelectedFile("index.html"); }}>Delete file</button></div><textarea aria-label={"Edit " + selectedFile} spellCheck={false} value={files[selectedFile] ?? ""} onChange={(event) => setFiles((current) => ({ ...current, [selectedFile]: event.target.value }))} /></div>
+        <aside className="ai-file-sidebar"><div className="ai-file-sidebar-head"><strong>FILES</strong><button type="button" onClick={addFile}>+ File</button></div>{fileNames.filter((name) => !name.startsWith("assets/")).map((name) => <button key={name} type="button" className={"ai-file-entry" + (name === selectedFile ? " active" : "")} onClick={() => setSelectedFile(name)}><span>{name.endsWith(".css") ? "◈" : name.endsWith(".js") ? "JS" : "◇"}</span>{name}</button>)}<div className="ai-asset-sidebar-title">ASSET LIBRARY · {fileNames.filter((name) => name.startsWith("assets/")).length}</div>{fileNames.filter((name) => name.startsWith("assets/")).map((name) => <button key={name} type="button" className={"ai-file-entry ai-asset-entry" + (name === selectedFile ? " active" : "")} onClick={() => setSelectedFile(name)}><span>{files[name]?.startsWith("data:image/") ? "▧" : "♫"}</span>{name.slice(7)}</button>)}<label className="ai-import-asset">+ Import image / audio<input type="file" accept="image/*,audio/*" onChange={importAsset} /></label></aside>
+        <div className="ai-file-editor"><div className="ai-file-editor-head"><strong>{selectedFile}</strong><span>{files[selectedFile]?.length.toLocaleString() ?? 0} chars</span>{selectedFile.startsWith("assets/") ? <button type="button" onClick={renameAsset}>Rename</button> : null}<button type="button" disabled={selectedFile === "index.html"} onClick={() => { setFiles((current) => { const next = { ...current }; delete next[selectedFile]; return next; }); setSelectedFile("index.html"); }}>Delete</button></div>{selectedFile.startsWith("assets/") ? <div className="ai-asset-preview">{files[selectedFile]?.startsWith("data:image/") ? <img src={files[selectedFile]} alt={selectedFile.slice(7)} /> : <audio controls preload="metadata" src={files[selectedFile]} /> }<p>{selectedFile.slice(7)} · imported asset · stored in project file map</p></div> : <textarea aria-label={"Edit " + selectedFile} spellCheck={false} value={files[selectedFile] ?? ""} onChange={(event) => setFiles((current) => ({ ...current, [selectedFile]: event.target.value }))} />}</div>
       </div>
       <div className="ai-edit-panel"><label className="ai-field-label" htmlFor="ai-edit-instruction">03 / AI PROJECT EDITOR</label><textarea id="ai-edit-instruction" rows={3} maxLength={1200} value={editInstruction} onChange={(event) => setEditInstruction(event.target.value)} placeholder="Ask AI to add a level, improve controls, change gameplay, or fix a bug..." /><button type="button" onClick={editWithAi} disabled={editing || editInstruction.trim().length < 8}>{editing ? "Applying AI changes…" : "✳ Edit project with AI"}</button></div>
       <section className="ai-file-assist">
