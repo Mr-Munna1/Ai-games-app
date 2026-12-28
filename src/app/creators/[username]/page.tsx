@@ -29,6 +29,8 @@ export default async function PublicCreatorPage({ params }: { params: Promise<{ 
 
   if (error || !creator) notFound();
 
+  const { data: followStats } = await supabase.from("creator_follow_counts").select("followers_count").eq("username", username).maybeSingle();
+
   const { data: games } = await supabase.from("public_creator_games")
     .select("id,slug,title,description,genre,published_at,play_count")
     .eq("creator_username", username)
@@ -50,6 +52,7 @@ export default async function PublicCreatorPage({ params }: { params: Promise<{ 
     <div className="creator-public-stats">
       <div><span>PUBLISHED GAMES</span><strong>{Number(creator.published_game_count ?? 0).toLocaleString("en-IN")}</strong></div>
       <div><span>TOTAL LAUNCHES</span><strong>{Number(creator.total_launches ?? 0).toLocaleString("en-IN")}</strong></div>
+      <div><span>FOLLOWERS</span><strong>{Number(followStats?.followers_count ?? 0).toLocaleString("en-IN")}</strong></div>
     </div>
     <div className="section-topline creator-title">
       <div><div className="section-kicker">PUBLIC PORTFOLIO</div><h2 className="section-title">Published games</h2></div>
