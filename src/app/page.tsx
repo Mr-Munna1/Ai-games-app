@@ -1,61 +1,61 @@
-const highlights = [
-  {
-    number: "01",
-    title: "Create with AI",
-    description: "Turn an idea into a playable browser game with an AI-assisted creation workflow.",
-  },
-  {
-    number: "02",
-    title: "Publish your games",
-    description: "Bring your own browser-ready game build and publish it for players to discover.",
-  },
-  {
-    number: "03",
-    title: "Play and connect",
-    description: "Explore games, follow creators, and take part in a growing gaming community.",
-  },
+import Link from "next/link";
+import { PlatformShell } from "@/components/platform-shell";
+
+const games = [
+  { title: "Neon Drift", genre: "RACING · ARCADE", players: "Fast-paced", tone: "neon", symbol: "↗", tag: "FEATURED" },
+  { title: "Echoes of the Deep", genre: "ADVENTURE · EXPLORATION", players: "Atmospheric", tone: "ocean", symbol: "◉", tag: "NEW WORLD" },
+  { title: "Tiny Kingdoms", genre: "STRATEGY · BUILDING", players: "Creative", tone: "kingdom", symbol: "♜", tag: "CREATOR PICK" },
 ];
 
 export default function Home() {
   return (
-    <main>
-      <nav className="nav">
-        <a className="wordmark" href="#" aria-label="Platform home">
-          <span className="wordmark-mark">G</span>
-          <span>GAME PLATFORM</span>
-        </a>
-        <span className="nav-note">A new world for game creators</span>
-      </nav>
-      <section className="hero">
-        <div className="eyebrow"><span className="status-dot" /> THE CREATOR-FIRST GAMING PLATFORM</div>
-        <h1>Imagine it.<br /><span>Build it. Play it.</span></h1>
-        <p className="hero-copy">
-          Create games with AI, publish the games you make, and discover experiences built by creators around the world.
-        </p>
-        <div className="hero-actions">
-          <a className="primary-button" href="#vision">Explore the vision <span aria-hidden="true">↗</span></a>
-          <span className="availability">Early development · Web first</span>
+    <PlatformShell>
+      <section className="welcome-row">
+        <div>
+          <div className="section-kicker">YOUR GAMING UNIVERSE</div>
+          <h1 className="workspace-title">Make room for <span>play.</span></h1>
+          <p className="workspace-subtitle">Discover games, bring your ideas to life, and build something of your own.</p>
         </div>
-        <div className="hero-orbit orbit-one" />
-        <div className="hero-orbit orbit-two" />
-        <div className="hero-core"><span className="core-symbol">✳</span><span className="core-label">IDEA → GAME</span></div>
+        <Link className="create-button" href="/studio"><span>✳</span> Create with AI <b>↗</b></Link>
       </section>
-      <section className="vision" id="vision">
-        <div className="section-heading">
-          <span className="section-kicker">ONE PLATFORM, MORE POSSIBILITIES</span>
-          <h2>From your first idea to your next favourite game.</h2>
+
+      <section className="feature-banner">
+        <div className="banner-copy">
+          <span className="banner-label"><i /> INTRODUCING YOUR CREATION SPACE</span>
+          <h2>Every great game<br />starts with an idea.</h2>
+          <p>Describe what you imagine. Shape the world. Make it playable.</p>
+          <Link href="/studio" className="banner-button">Explore AI Studio <span>→</span></Link>
         </div>
-        <div className="feature-grid">
-          {highlights.map((item) => (
-            <article className="feature-card" key={item.number}>
-              <span className="feature-number">{item.number}</span>
-              <h3>{item.title}</h3>
-              <p>{item.description}</p>
+        <div className="banner-art" aria-hidden="true">
+          <div className="art-ring ring-a" /><div className="art-ring ring-b" />
+          <div className="art-cube"><span>✳</span></div>
+          <span className="art-caption">IDEAS IN MOTION</span>
+          <span className="art-spark spark-a">✦</span><span className="art-spark spark-b">✧</span>
+        </div>
+      </section>
+
+      <section className="section-block">
+        <div className="section-topline">
+          <div><div className="section-kicker">FIND YOUR NEXT ADVENTURE</div><h2 className="section-title">Explore the worlds</h2></div>
+          <Link className="text-link" href="/explore">Browse all games ↗</Link>
+        </div>
+        <div className="game-grid">
+          {games.map((game) => (
+            <article className="game-card" key={game.title}>
+              <div className={`game-art ${game.tone}`}>
+                <span className="game-tag">{game.tag}</span><span className="game-symbol">{game.symbol}</span>
+                <span className="game-art-word">{game.title}</span>
+              </div>
+              <div className="game-info"><div><h3>{game.title}</h3><span>{game.genre}</span></div><span className="game-play">↗</span></div>
             </article>
           ))}
         </div>
       </section>
-      <footer className="footer"><span>BUILDING THE FUTURE OF PLAY.</span><span>PROJECT FOUNDATION · 2026</span></footer>
-    </main>
+
+      <section className="quick-grid">
+        <Link className="quick-card" href="/creator"><span className="quick-icon">▧</span><span><strong>Your creator space</strong><small>Manage projects and published games.</small></span><b>↗</b></Link>
+        <Link className="quick-card" href="/community"><span className="quick-icon">◎</span><span><strong>Meet the community</strong><small>Connect with players and creators.</small></span><b>↗</b></Link>
+      </section>
+    </PlatformShell>
   );
 }
