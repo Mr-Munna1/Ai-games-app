@@ -43,7 +43,8 @@ npm run build
 - [Profile management](docs/PROFILE_MANAGEMENT.md)
 - [Game upload intake](docs/GAME_UPLOAD_INTAKE.md)
 - [Game build validation](docs/GAME_BUILD_VALIDATION.md)
-- [Isolated game runtime](docs/ISOLATED_GAME_RUNTIME.md)\n- [Game publishing](docs/GAME_PUBLISHING.md)
+- [Isolated game runtime](docs/ISOLATED_GAME_RUNTIME.md)
+- [Game publishing](docs/GAME_PUBLISHING.md)
 - [Isolated runtime deployment](docs/GAME_RUNTIME_DEPLOYMENT.md)
 
 ## Stage tracking
@@ -56,7 +57,8 @@ npm run build
 - Stage 6: Profile management UI and username database migration
 - Stage 7: Private browser-game ZIP upload intake and owner-scoped storage policies
 - Stage 8: Trusted ZIP validation worker and validation metadata
-- Stage 9: Isolated runtime iframe boundary and creator preview status page\n- Stage 10: Owner-controlled publishing workflow, safe public catalog view, and public game detail pages
+- Stage 9: Isolated runtime iframe boundary and creator preview status page
+- Stage 10: Owner-controlled publishing workflow, safe public catalog view, and public game detail pages
 - Stage 11: R2 runtime deployment worker, signed preview tokens, and isolated Cloudflare game-serving Worker
 
 ## Deployment status
