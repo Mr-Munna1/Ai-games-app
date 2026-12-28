@@ -11,6 +11,8 @@ type CatalogGame = {
   genre: string | null;
   published_at: string | null;
   play_count: number | null;
+  creator_username: string | null;
+  creator_display_name: string | null;
 };
 
 type SortMode = "recent" | "popular" | "az" | "saved";
@@ -117,6 +119,7 @@ export function ExploreCatalog({ games }: { games: CatalogGame[] }) {
                   <div className="catalog-game-copy">
                     <Link href={`/games/${game.slug}`}><h3>{game.title}</h3></Link>
                     <span>{(game.genre || "GAME").toUpperCase()} · {(game.play_count ?? 0).toLocaleString("en-IN")} LAUNCHES</span>
+                    {game.creator_username ? <Link className="catalog-creator-link" href={`/creators/${game.creator_username}`} onClick={(event) => event.stopPropagation()}>by {game.creator_display_name || game.creator_username}</Link> : null}
                   </div>
                   <button type="button" className={saved ? "save-game saved" : "save-game"} onClick={() => toggleSaved(game.id)} aria-label={saved ? `Remove ${game.title} from saved games` : `Save ${game.title}`} aria-pressed={saved}>{saved ? "♥" : "♡"}</button>
                 </div>
