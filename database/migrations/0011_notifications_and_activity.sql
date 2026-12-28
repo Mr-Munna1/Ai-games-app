@@ -121,8 +121,8 @@ CREATE OR REPLACE FUNCTION public.notify_followers_new_game()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE follower RECORD;
 BEGIN
-  IF NEW.status = 'PUBLISHED'::public.game_upload_status
-     AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM NEW.status) THEN
+  IF NEW.status = 'PUBLISHED'::public.game_upload_status THEN
+    IF TG_OP = 'UPDATE' AND OLD.status = NEW.status THEN RETURN NEW; END IF;
     FOR follower IN
       SELECT f.follower_id
       FROM public.creator_follows f
