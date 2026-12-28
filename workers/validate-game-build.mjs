@@ -108,6 +108,8 @@ async function main() {
     .select("id, owner_id, status, build_storage_key, file_size_bytes").eq("id", gameId).single();
   if (readError || !game) throw new Error("Game upload record was not found.");
   if (game.status !== "UPLOADED") throw new Error(`Only UPLOADED games can be validated (current: ${game.status}).`);
+  const { data: claim, error: claimError } = await supabase.from("games").update({ status: "PROCESSING" }).eq("id", gameId).eq("status", "UPLOADED").select("id").single();
+  if (claimError || !claim) throw new Error("This upload is already being processed or its status changed.");
   if (!game.build_storage_key.startsWith(game.owner_id + "/")) throw new Error("Game storage key does not belong to its owner.");
   if (game.file_size_bytes < 1 || game.file_size_bytes > MAX_ARCHIVE_BYTES) throw new Error("Stored archive size is outside the allowed limit.");
 
@@ -125,14 +127,14 @@ async function main() {
       const result = await inspectArchive(archivePath);
       const { error } = await supabase.from("games").update({
         status: "VALIDATED", processing_error: null, validated_at: new Date().toISOString(), build_sha256: sha256,
-      }).eq("id", gameId).eq("status", "UPLOADED");
+      }).eq("id", gameId).eq("status", "PROCESSING");
       if (error) throw error;
       process.stdout.write(JSON.stringify({ gameId, status: "VALIDATED", sha256, ...result }) + "\n");
     } catch (validationError) {
       const reason = (validationError instanceof Error ? validationError.message : "Archive validation failed.").slice(0, 240);
       const { error } = await supabase.from("games").update({
         status: "REJECTED", processing_error: reason, validated_at: new Date().toISOString(), build_sha256: sha256,
-      }).eq("id", gameId).eq("status", "UPLOADED");
+      }).eq("id", gameId).eq("status", "PROCESSING");
       if (error) throw error;
       process.stderr.write(JSON.stringify({ gameId, status: "REJECTED", reason }) + "\n");
       process.exitCode = 2;
