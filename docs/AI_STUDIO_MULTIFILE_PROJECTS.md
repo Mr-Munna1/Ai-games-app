@@ -38,3 +38,10 @@ ZIP export uses `fflate`. Run `npm install` after pulling the change so the depe
 The Studio now provides selected-file AI tasks: explain code, diagnose likely issues, and request a fix for the selected file. The file-assist API authenticates the Supabase user, checks same-origin requests, restricts file paths and supported source types, limits source and response sizes, and calls the configured server-side OpenAI-compatible gateway. Imported assets are not sent to the provider. Fix mode returns only the selected file content; other project files remain unchanged. The creator must review changes and save the project to create a version snapshot.
 
 AI diagnostics are static model-assisted reviews, not execution, compilation, or guaranteed bug detection. The editor remains a lightweight textarea rather than a full IDE; syntax highlighting, language-server diagnostics, terminal/build tooling, and project-wide automated tests are not included. Provider configuration is still required. Generated and edited source remains untrusted and should be reviewed before export or publishing.
+
+
+## Stage 22 — Templates and asset library
+
+The Studio includes three local starter templates: a canvas platformer, a tile-matching puzzle, and an arcade dodging game. Selecting a template replaces the current unsaved editor contents after confirmation when the workspace is non-empty. Templates are starter code, not certified or production-ready games.
+
+Imported image/audio files are grouped in an asset library, can be previewed in the editor, renamed, and deleted. Renaming an asset does not rewrite references inside HTML/CSS/JavaScript; update those references manually. Imported assets remain embedded as data URLs in the private project JSON file map and are decoded into files under `assets/` during ZIP export. Existing limits remain: 40 files, 1 MiB per imported asset, and 2 MiB serialized file map. Asset data is untrusted and remains subject to the existing sandbox preview and upload validation boundaries.
