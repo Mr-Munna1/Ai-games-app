@@ -52,6 +52,7 @@ npm run build
 - Stage 5: Auth-to-account synchronization and RLS migration
 - Stage 6: Profile management UI and username database migration
 - Stage 7: Private browser-game ZIP upload intake and owner-scoped storage policies
+- Stage 8: Trusted ZIP validation worker and validation metadata
 
 ## Deployment status
 Authentication and database features require a separately configured Supabase project, allowed redirect URLs, email settings and environment variables. Database migrations must be applied in order. Repository code alone does not mean the remote database or live sign-in flow is configured.
