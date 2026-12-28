@@ -40,7 +40,7 @@ function safeEntryName(name) {
     throw new Error("Archive contains an unsafe path.");
   }
   const parts = name.split("/");
-  if (parts.some((part) => part === "." || part === ".." || part.length === 0) && !name.endsWith("/")) {
+  const pathParts = name.endsWith("/") ? parts.slice(0, -1) : parts;\n  if (pathParts.some((part) => part === "." || part === ".." || part.length === 0)) {
     throw new Error("Archive contains path traversal or an invalid path.");
   }
   if (parts.some((part) => part.includes(":"))) throw new Error("Archive contains a platform-specific path.");
