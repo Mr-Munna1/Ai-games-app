@@ -1,0 +1,55 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+function fail(message: string, status: number) {
+  return NextResponse.json({ error: message }, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+export async function GET() {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return fail("Sign in to access your projects.", 401);
+  const { data, error } = await supabase
+    .from("ai_studio_projects")
+    .select("id,title,description,genre,current_html,current_version,created_at,updated_at")
+    .order("updated_at", { ascending: false })
+    .limit(50);
+  if (error) return fail("Projects could not be loaded. Apply migration 0013 and try again.", 503);
+  return NextResponse.json({ projects: data ?? [] }, { headers: { "Cache-Control": "no-store" } });
+}
+
+export async function POST(request: Request) {
+  const origin = new URL(request.url).origin;
+  if (request.headers.get("origin") !== origin) return fail("Request origin could not be verified.", 403);
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return fail("Sign in to save projects.", 401);
+
+  let body: Record<string, unknown>;
+  try { body = await request.json() as Record<string, unknown>; } catch { return fail("Invalid request body.", 400); }
+  const title = typeof body.title === "string" ? body.title.trim() : "";
+  const description = typeof body.description === "string" ? body.description : "";
+  const genre = typeof body.genre === "string" ? body.genre : "Other";
+  const html = typeof body.html === "string" ? body.html : "";
+  const changeNote = typeof body.changeNote === "string" ? body.changeNote : "Saved project";
+  const projectId = typeof body.projectId === "string" ? body.projectId : null;
+  if (!title || title.length > 70 || description.length > 240 || html.length > 180000 || !/^<!doctype html>/i.test(html)) {
+    return fail("Project details or HTML are invalid.", 400);
+  }
+  if (projectId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId)) {
+    return fail("Invalid project ID.", 400);
+  }
+  const { data, error } = await supabase.rpc("save_ai_studio_project", {
+    p_project_id: projectId,
+    p_title: title,
+    p_description: description,
+    p_genre: genre.slice(0, 30),
+    p_html: html,
+    p_change_note: changeNote.slice(0, 300),
+  });
+  if (error || typeof data !== "string") return fail("Project could not be saved. Confirm migration 0013 is applied.", 503);
+  return NextResponse.json({ projectId: data }, { headers: { "Cache-Control": "no-store" } });
+}
