@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ChangeEvent } from "react";
 import { strToU8, zipSync } from "fflate";
+import { GameTestChecklist } from "./game-test-checklist";
 
 type ProjectFiles = Record<string, string>;
 type Project = { id: string; title: string; description: string; genre: string; current_html: string; current_files?: ProjectFiles; current_version: number; updated_at: string };
@@ -400,6 +401,7 @@ export function AiGameWorkbench() {
         {assistResult ? <pre className="ai-file-assist-result" role="status">{assistResult}</pre> : null}
       </section>
       {versions.length ? <section className="ai-version-panel"><div className="ai-version-heading"><span className="section-kicker">VERSION HISTORY</span><small>{versions.length} recent versions</small></div>{versions.map((version) => <div className="ai-version-row" key={version.id}><div><strong>Version {version.version_number}</strong><small>{version.change_note} · {new Date(version.created_at).toLocaleString()}</small></div><button type="button" onClick={() => restoreVersion(version)}>Restore</button></div>)}</section> : null}
+      <GameTestChecklist />
       <div className="ai-preview-label"><span>LIVE PREVIEW</span><small>Sandboxed · no platform account access</small></div>
       <iframe className="ai-game-preview" title={title + " preview"} sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={preview} />
       <p className="ai-result-footnote">Projects remain private drafts. Review imported assets and generated code before uploading through the normal game validation and publishing flow.</p>
