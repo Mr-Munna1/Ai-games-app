@@ -92,7 +92,7 @@ export default {
       return new Response("Runtime is not configured", { status: 503 });
     }
 
-    const url = new URL(request.url);
+    let platformOrigin;\n    try {\n      const configuredPlatform = new URL(env.PLATFORM_ORIGIN);\n      if (configuredPlatform.protocol !== "https:" || configuredPlatform.origin !== env.PLATFORM_ORIGIN) throw new Error("Invalid platform origin");\n      platformOrigin = configuredPlatform.origin;\n    } catch {\n      return new Response("Runtime origin policy is invalid", { status: 503 });\n    }\n\n    const url = new URL(request.url);
     const parts = url.pathname.split("/");
     if (parts.length < 5 || parts[1] !== "preview") return new Response("Not found", { status: 404 });
     const token = parts[2];
@@ -117,7 +117,7 @@ export default {
     const object = await env.RUNTIME_BUILDS.get(key);
     if (!object) return new Response("File not found", { status: 404 });
 
-    const headers = new Headers(headersFor(filePath, env.PLATFORM_ORIGIN));
+    const headers = new Headers(headersFor(filePath, platformOrigin));
     object.writeHttpMetadata(headers);
     headers.set("Content-Type", contentType(filePath));
     headers.set("X-Content-Type-Options", "nosniff");
