@@ -45,3 +45,10 @@ AI diagnostics are static model-assisted reviews, not execution, compilation, or
 The Studio includes three local starter templates: a canvas platformer, a tile-matching puzzle, and an arcade dodging game. Selecting a template replaces the current unsaved editor contents after confirmation when the workspace is non-empty. Templates are starter code, not certified or production-ready games.
 
 Imported image/audio files are grouped in an asset library, can be previewed in the editor, renamed, and deleted. Renaming an asset does not rewrite references inside HTML/CSS/JavaScript; update those references manually. Imported assets remain embedded as data URLs in the private project JSON file map and are decoded into files under `assets/` during ZIP export. Existing limits remain: 40 files, 1 MiB per imported asset, and 2 MiB serialized file map. Asset data is untrusted and remains subject to the existing sandbox preview and upload validation boundaries.
+
+
+## Stage 23 — Game Build Validator & Testing Lab
+
+The AI Studio runs client-side static pre-export checks for a root and non-empty `index.html`, safe relative paths, case-insensitive duplicate paths, the 40-file limit, the editor's 1.9 MB content budget, imported asset data-URL shape and 1 MiB asset limit, and local `src`, `href`, and CSS `url()` references. Missing local references and invalid project structure are errors and block ZIP export. External URLs and inline HTML event handlers are warnings.
+
+These checks are a convenience layer, not a security boundary or a browser test suite. They do not parse or compile HTML/CSS/JavaScript, execute the game, guarantee runtime correctness, or replace server-side ZIP validation. The generated project remains untrusted; test it in the sandbox preview and use the existing server-side upload validation before publishing.
