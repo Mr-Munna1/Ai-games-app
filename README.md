@@ -79,7 +79,8 @@ npm run build
 - Stage 19: saved AI Studio projects, AI-assisted game edits, and immutable version history
 - Stage 20: multi-file AI Studio editor, asset imports, sandboxed preview, and ZIP export
 - Stage 21: selected-file AI explanation, bug analysis, and targeted fixes
-- Stage 22: reusable browser-game templates and visual asset library with image/audio previews, rename, and delete\n- Stage 23: pre-export game build checks, local asset reference validation, and error-gated ZIP export
+- Stage 22: reusable browser-game templates and visual asset library with image/audio previews, rename, and delete
+- Stage 23: pre-export game build checks, local asset reference validation, and error-gated ZIP export
 
 ## Deployment status
 Authentication and database features require a separately configured Supabase project, allowed redirect URLs, email settings and environment variables. Database migrations must be applied in order (0001–0014) for the current account, publishing, runtime, creator-profile, and community schema. Stage 13 discovery requires the public catalog view from migration 0008. Stage 14 creator profiles require migration 0009; Stage 15 community interactions require migration 0010 and a separate trusted moderation workflow. Stage 16 notifications and player activity require migration 0011. Stage 17 creator analytics require migration 0012. Stage 19 AI Studio projects require migration 0013. Stage 20 multi-file projects require migration 0014. Repository code alone does not mean the remote database or live sign-in flow is configured.
