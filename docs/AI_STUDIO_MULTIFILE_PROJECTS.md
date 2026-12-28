@@ -17,7 +17,7 @@ The migration adds `current_files` to `ai_studio_projects` and `files` to `ai_st
 
 The older Stage 19 single-file save RPC is retained for compatibility. Existing projects without a populated file map are converted in the editor from their stored HTML when opened.
 
-## Limits
+## API behavior\n- `GET /api/ai/projects` returns metadata only.\n- `GET /api/ai/projects/[id]` loads one owner's project files.\n- `GET /api/ai/projects/[id]/versions` returns version metadata only.\n- `GET /api/ai/projects/[id]/versions/[versionId]` loads one snapshot when the owner selects Restore.\n- This avoids returning dozens of megabytes of file contents in the initial Studio page response.\n\n## Limits
 - Up to 40 files per project.
 - Serialized project file map: 2 MiB maximum.
 - Imported image/audio: 1 MiB per file; overall file-map limit still applies.
