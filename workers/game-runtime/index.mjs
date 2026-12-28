@@ -1,0 +1,129 @@
+const encoder = new TextEncoder();
+
+function decodeBase64Url(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  const binary = atob(padded);
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
+function encodeText(bytes) {
+  return new TextDecoder().decode(bytes);
+}
+
+async function verifyToken(token, secret, gameId) {
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  let payloadBytes;
+  let signature;
+  try {
+    payloadBytes = decodeBase64Url(parts[0]);
+    signature = decodeBase64Url(parts[1]);
+  } catch {
+    return null;
+  }
+  const key = await crypto.subtle.importKey(
+    "raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"],
+  );
+  const valid = await crypto.subtle.verify("HMAC", key, signature, encoder.encode(parts[0]));
+  if (!valid) return null;
+
+  try {
+    const payload = JSON.parse(encodeText(payloadBytes));
+    const now = Math.floor(Date.now() / 1000);
+    if (
+      payload.aud !== "game-preview" ||
+      payload.gameId !== gameId ||
+      typeof payload.exp !== "number" ||
+      payload.exp <= now ||
+      payload.exp > now + 10 * 60 ||
+      !/^[a-f0-9]{64}$/i.test(payload.buildSha256)
+    ) return null;
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+function contentType(path) {
+  const extension = path.toLowerCase().split(".").pop();
+  return ({
+    html: "text/html; charset=utf-8", htm: "text/html; charset=utf-8",
+    css: "text/css; charset=utf-8", js: "text/javascript; charset=utf-8",
+    mjs: "text/javascript; charset=utf-8", json: "application/json; charset=utf-8",
+    png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp",
+    gif: "image/gif", svg: "image/svg+xml", ico: "image/x-icon",
+    mp3: "audio/mpeg", ogg: "audio/ogg", wav: "audio/wav", mp4: "video/mp4",
+    webm: "video/webm", wasm: "application/wasm", woff: "font/woff",
+    woff2: "font/woff2", ttf: "font/ttf", txt: "text/plain; charset=utf-8",
+  })[extension] ?? "application/octet-stream";
+}
+
+function headersFor(path, platformOrigin) {
+  return {
+    "Content-Type": contentType(path),
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "private, no-store",
+    "Cross-Origin-Resource-Policy": "cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Content-Security-Policy": [
+      "default-src 'self' data: blob:",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob:",
+      "media-src 'self' data: blob:",
+      "font-src 'self' data:",
+      "connect-src 'self'",
+      "object-src 'none'",
+      "base-uri 'none'",
+      "form-action 'none'",
+      `frame-ancestors ${platformOrigin}`,
+    ].join("; "),
+  };
+}
+
+export default {
+  async fetch(request, env) {
+    if (!["GET", "HEAD"].includes(request.method)) {
+      return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
+    }
+    if (!env.RUNTIME_BUILDS || !env.GAME_RUNTIME_SIGNING_SECRET || !env.PLATFORM_ORIGIN) {
+      return new Response("Runtime is not configured", { status: 503 });
+    }
+
+    const url = new URL(request.url);
+    const parts = url.pathname.split("/");
+    if (parts.length < 5 || parts[1] !== "preview") return new Response("Not found", { status: 404 });
+    const token = parts[2];
+    const gameId = parts[3];
+    if (!/^[0-9a-f-]{36}$/i.test(gameId)) return new Response("Not found", { status: 404 });
+
+    const payload = await verifyToken(token, env.GAME_RUNTIME_SIGNING_SECRET, gameId);
+    if (!payload) return new Response("Preview link is invalid or expired", { status: 403 });
+
+    let filePath;
+    try {
+      filePath = parts.slice(4).map((part) => decodeURIComponent(part)).join("/");
+    } catch {
+      return new Response("Invalid path", { status: 400 });
+    }
+    const segments = filePath.split("/");
+    if (!filePath || segments.some((part) => !part || part === "." || part === ".." || part.includes("\\") || part.includes("\0"))) {
+      return new Response("Invalid path", { status: 400 });
+    }
+
+    const key = `${gameId}/${payload.buildSha256}/${filePath}`;
+    const object = await env.RUNTIME_BUILDS.get(key);
+    if (!object) return new Response("File not found", { status: 404 });
+
+    const headers = new Headers(headersFor(filePath, env.PLATFORM_ORIGIN));
+    object.writeHttpMetadata(headers);
+    headers.set("Content-Type", contentType(filePath));
+    headers.set("X-Content-Type-Options", "nosniff");
+    headers.set("Referrer-Policy", "no-referrer");
+    headers.set("Cache-Control", "private, no-store");
+    headers.set("Cross-Origin-Resource-Policy", "cross-origin");
+    return new Response(request.method === "HEAD" ? null : object.body, { headers });
+  },
+};
