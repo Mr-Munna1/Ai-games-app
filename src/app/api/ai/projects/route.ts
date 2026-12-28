@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   const title = typeof body.title === "string" ? body.title.trim() : "";
   const description = typeof body.description === "string" ? body.description : "";
   const genre = typeof body.genre === "string" ? body.genre : "Other";
-  const html = typeof body.html === "string" ? body.html : "";\n  const files = body.files && typeof body.files === "object" && !Array.isArray(body.files) ? body.files : { "index.html": html };
+  const html = typeof body.html === "string" ? body.html : "";\n  const files = body.files && typeof body.files === "object" && !Array.isArray(body.files) ? body.files as Record<string, unknown> : { "index.html": html };
   const changeNote = typeof body.changeNote === "string" ? body.changeNote : "Saved project";
   const projectId = typeof body.projectId === "string" ? body.projectId : null;
   if (!title || title.length > 70 || description.length > 240 || html.length > 180000 || !/^<!doctype html>/i.test(html) || JSON.stringify(files).length > 2000000 || typeof files["index.html"] !== "string" || Object.entries(files).some(([name, value]) => !/^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,119}$/.test(name) || name.includes("..") || name.includes("//") || typeof value !== "string")) {
