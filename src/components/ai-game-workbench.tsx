@@ -19,9 +19,6 @@ export function AiGameWorkbench() {
   const [loading, setLoading] = useState(false);
   const [showCode, setShowCode] = useState(false);
 
-  useEffect(() => {
-    return () => undefined;
-  }, []);
 
   async function generate() {
     if (loading) return;
