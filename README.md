@@ -78,6 +78,8 @@ npm run build
 - Stage 18: authenticated AI game generation gateway, sandboxed HTML preview, and downloadable single-file drafts
 - Stage 19: saved AI Studio projects, AI-assisted game edits, and immutable version history
 - Stage 20: multi-file AI Studio editor, asset imports, sandboxed preview, and ZIP export
+- Stage 21: selected-file AI explanation, bug analysis, and targeted fixes
+- Stage 22: reusable browser-game templates and visual asset library with image/audio previews, rename, and delete
 
 ## Deployment status
 Authentication and database features require a separately configured Supabase project, allowed redirect URLs, email settings and environment variables. Database migrations must be applied in order (0001–0014) for the current account, publishing, runtime, creator-profile, and community schema. Stage 13 discovery requires the public catalog view from migration 0008. Stage 14 creator profiles require migration 0009; Stage 15 community interactions require migration 0010 and a separate trusted moderation workflow. Stage 16 notifications and player activity require migration 0011. Stage 17 creator analytics require migration 0012. Stage 19 AI Studio projects require migration 0013. Stage 20 multi-file projects require migration 0014. Repository code alone does not mean the remote database or live sign-in flow is configured.
@@ -89,3 +91,11 @@ Authentication and database features require a separately configured Supabase pr
 - Provider-backed API is authenticated, same-origin checked, server-secret only, and applies source/path/size limits.
 - Diagnostics are AI-assisted static review, not execution or guaranteed bug detection. Full IDE syntax tooling and automated tests remain future work.
 - See `docs/AI_STUDIO_MULTIFILE_PROJECTS.md` for details.
+
+
+### Stage 22 — Game templates and visual asset manager
+- Three starter templates: platformer, matching puzzle, and arcade dodging.
+- Visual asset library groups imported image/audio files separately from source files.
+- Image and audio previews, asset rename and delete controls.
+- Templates load into the existing multi-file editor and can be customized, previewed, saved, and exported.
+- Asset references in source code may need manual updates after renaming. Existing 40-file / 1 MiB-per-asset / 2 MiB serialized project limits remain.
