@@ -60,6 +60,7 @@ npm run build
 - Stage 9: Isolated runtime iframe boundary and creator preview status page
 - Stage 10: Owner-controlled publishing workflow, safe public catalog view, and public game detail pages
 - Stage 11: R2 runtime deployment worker, signed preview tokens, and isolated Cloudflare game-serving Worker
+- Stage 12: public game launch API, sandboxed player UI, and aggregate play counts
 
 ## Deployment status
 Authentication and database features require a separately configured Supabase project, allowed redirect URLs, email settings and environment variables. Database migrations must be applied in order (0001–0006). Repository code alone does not mean the remote database or live sign-in flow is configured.
