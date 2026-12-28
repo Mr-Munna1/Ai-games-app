@@ -161,3 +161,13 @@ REVOKE ALL ON FUNCTION public.follow_creator(VARCHAR) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.unfollow_creator(VARCHAR) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.follow_creator(VARCHAR) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.unfollow_creator(VARCHAR) TO authenticated;
+
+CREATE OR REPLACE VIEW public.game_review_summaries
+WITH (security_barrier = TRUE)
+AS
+SELECT game_id, COUNT(*)::BIGINT AS review_count, ROUND(AVG(rating)::NUMERIC, 2) AS average_rating
+FROM public.game_reviews
+WHERE moderation_status = 'APPROVED'
+GROUP BY game_id;
+REVOKE ALL ON public.game_review_summaries FROM PUBLIC;
+GRANT SELECT ON public.game_review_summaries TO anon, authenticated;
