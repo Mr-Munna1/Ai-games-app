@@ -10,15 +10,15 @@ export default async function PublicGamePage({ params }: { params: Promise<{ slu
   if (!configured) notFound();
 
   const supabase = await createClient();
-  const { data: game, error } = await supabase.from("published_games")
-    .select("id,slug,title,description,genre,published_at,play_count")
+  const { data: game, error } = await supabase.from("public_creator_games")
+    .select("id,slug,title,description,genre,published_at,play_count,creator_username,creator_display_name")
     .eq("slug", slug)
     .maybeSingle();
 
   if (error || !game) notFound();
 
   return <PlatformShell active="Explore games">
-    <div className="page-heading"><div className="section-kicker">COMMUNITY GAME / {game.genre.toUpperCase()}</div><h1 className="workspace-title">{game.title}<span>.</span></h1><p className="workspace-subtitle">{game.description || "A community-created browser game."}</p></div>
+    <div className="page-heading"><div className="section-kicker">COMMUNITY GAME / {game.genre.toUpperCase()}</div><h1 className="workspace-title">{game.title}<span>.</span></h1><p className="workspace-subtitle">{game.description || "A community-created browser game."}</p>{game.creator_username ? <p className="game-creator-attribution">Created by <Link href={`/creators/${game.creator_username}`}>{game.creator_display_name || game.creator_username}</Link></p> : null}</div>
     <section className="public-game-panel">
       <div className="public-game-art"><span>COMMUNITY GAME</span><strong>▶</strong><small>{game.genre.toUpperCase()}</small></div>
       <div className="public-game-copy"><span className="section-kicker">PUBLISHED GAME</span><h2>{game.title}</h2><p>{game.description || "The creator has not added a description yet."}</p><div className="public-game-meta"><span className="publish-status published">PUBLIC LISTING</span><span>{(game.play_count ?? 0).toLocaleString("en-IN")} launches</span></div></div>
