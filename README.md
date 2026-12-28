@@ -112,3 +112,12 @@ Authentication and database features require a separately configured Supabase pr
 - Added a seven-point manual QA checklist for startup, controls, mobile layout, gameplay loop, replay, assets and obvious runtime errors.
 - Creators can record Pass or Fail for each check, view progress, and reset the checklist.
 - Results are session-only and are not saved to the database or treated as automated certification.
+
+ 
+### Stage 25 — Responsive preview viewports
+- Added desktop, tablet and mobile viewport presets to the AI Studio live preview.
+- Viewport presets change the preview frame layout only; they do not emulate a physical device or replace real-device testing.
+
+### Stage 26 — Preview controls
+- Added a reload action that restarts the sandboxed preview iframe and a browser fullscreen action for focused play-testing.
+- Fullscreen availability depends on browser/device support. The preview remains sandboxed and does not receive platform account access.
