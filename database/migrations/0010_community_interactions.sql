@@ -171,3 +171,16 @@ WHERE moderation_status = 'APPROVED'
 GROUP BY game_id;
 REVOKE ALL ON public.game_review_summaries FROM PUBLIC;
 GRANT SELECT ON public.game_review_summaries TO anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.is_following_creator(p_username VARCHAR)
+RETURNS BOOLEAN LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE target_id UUID;
+BEGIN
+  IF auth.uid() IS NULL THEN RETURN FALSE; END IF;
+  SELECT user_id INTO target_id FROM public.user_profiles
+  WHERE username=lower(p_username) AND is_public=TRUE;
+  IF target_id IS NULL THEN RETURN FALSE; END IF;
+  RETURN EXISTS (SELECT 1 FROM public.creator_follows WHERE follower_id=auth.uid() AND creator_id=target_id);
+END; $$;
+REVOKE ALL ON FUNCTION public.is_following_creator(VARCHAR) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_following_creator(VARCHAR) TO authenticated;
