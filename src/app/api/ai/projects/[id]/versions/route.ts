@@ -14,7 +14,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (!auth.user) return NextResponse.json({ error: "Sign in to view versions." }, { status: 401 });
   const { data, error } = await supabase
     .from("ai_studio_project_versions")
-    .select("id,version_number,title,description,html,change_note,created_at")
+    .select("id,version_number,title,description,html,files,change_note,created_at")
     .eq("project_id", id)
     .order("version_number", { ascending: false })
     .limit(30);
