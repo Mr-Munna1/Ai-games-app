@@ -67,8 +67,10 @@ CREATE POLICY player_game_activity_read_own ON public.player_game_activity
   FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()));
 
 REVOKE ALL ON public.player_notifications, public.player_notification_preferences, public.player_game_activity FROM PUBLIC, anon;
-GRANT SELECT, UPDATE ON public.player_notifications TO authenticated;
-GRANT SELECT, INSERT, UPDATE ON public.player_notification_preferences TO authenticated;
+GRANT SELECT ON public.player_notifications TO authenticated;
+GRANT SELECT ON public.player_notification_preferences TO authenticated;
+GRANT INSERT (user_id, new_followers, new_games, review_updates) ON public.player_notification_preferences TO authenticated;
+GRANT UPDATE (new_followers, new_games, review_updates) ON public.player_notification_preferences TO authenticated;
 GRANT SELECT ON public.player_game_activity TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.mark_notification_read(p_notification_id UUID)
@@ -193,7 +195,8 @@ SELECT a.game_id, g.slug, g.title, g.genre, g.published_at,
        a.play_count, a.first_played_at, a.last_played_at
 FROM public.player_game_activity a
 JOIN public.games g ON g.id = a.game_id
-WHERE g.status = 'PUBLISHED'::public.game_upload_status
+WHERE a.user_id = (SELECT auth.uid())
+  AND g.status = 'PUBLISHED'::public.game_upload_status
   AND g.slug IS NOT NULL AND g.published_at IS NOT NULL;
 REVOKE ALL ON public.player_recent_games FROM PUBLIC;
 GRANT SELECT ON public.player_recent_games TO authenticated;
