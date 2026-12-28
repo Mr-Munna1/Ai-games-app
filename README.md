@@ -53,6 +53,7 @@ npm run build
 - [Notifications and player activity](docs/NOTIFICATIONS_AND_ACTIVITY.md)
 - [Creator analytics](docs/CREATOR_ANALYTICS.md)
 - [AI Studio setup](docs/AI_STUDIO_SETUP.md)
+- [AI Studio project workspace](docs/AI_STUDIO_PROJECT_WORKSPACE.md)
 
 ## Stage tracking
 - Stage 0: project foundation
@@ -74,6 +75,7 @@ npm run build
 - Stage 16: in-app notifications, notification preferences, and private recently played history
 - Stage 17: private creator analytics, daily launch trends, and per-game performance
 - Stage 18: authenticated AI game generation gateway, sandboxed HTML preview, and downloadable single-file drafts
+- Stage 19: saved AI Studio projects, AI-assisted game edits, and immutable version history
 
 ## Deployment status
-Authentication and database features require a separately configured Supabase project, allowed redirect URLs, email settings and environment variables. Database migrations must be applied in order (0001–0012) for the current account, publishing, runtime, creator-profile, and community schema. Stage 13 discovery requires the public catalog view from migration 0008. Stage 14 creator profiles require migration 0009; Stage 15 community interactions require migration 0010 and a separate trusted moderation workflow. Stage 16 notifications and player activity require migration 0011. Stage 17 creator analytics require migration 0012. Repository code alone does not mean the remote database or live sign-in flow is configured.
+Authentication and database features require a separately configured Supabase project, allowed redirect URLs, email settings and environment variables. Database migrations must be applied in order (0001–0012) for the current account, publishing, runtime, creator-profile, and community schema. Stage 13 discovery requires the public catalog view from migration 0008. Stage 14 creator profiles require migration 0009; Stage 15 community interactions require migration 0010 and a separate trusted moderation workflow. Stage 16 notifications and player activity require migration 0011. Stage 17 creator analytics require migration 0012. Stage 19 AI Studio projects require migration 0013. Repository code alone does not mean the remote database or live sign-in flow is configured.
