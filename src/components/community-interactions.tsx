@@ -100,7 +100,7 @@ export function CommunityInteractions({ gameId, creatorUsername }: { gameId: str
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) { setError("Sign in to submit a report."); return; }
     const payload = { reporter_id: auth.user.id, target_type: targetType, reason: normalized, ...(targetType === "GAME" ? { target_game_id: gameId } : { target_review_id: targetId }) };
-    const { error: reportError } = await supabase.from("community_reports").insert(payload);
+    const { error: reportError } = await supabase.from("community_reports").insert(payload as never);
     if (reportError) setError(reportError.message); else setMessage("Report submitted. Thank you for helping keep the community safe.");
   }
 
