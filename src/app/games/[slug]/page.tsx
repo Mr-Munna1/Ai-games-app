@@ -25,7 +25,7 @@ export default async function PublicGamePage({ params }: { params: Promise<{ slu
       <div className="public-game-copy"><span className="section-kicker">PUBLISHED GAME</span><h2>{game.title}</h2><p>{game.description || "The creator has not added a description yet."}</p><div className="public-game-meta"><span className="publish-status published">PUBLIC LISTING</span><span>{(game.play_count ?? 0).toLocaleString("en-IN")} launches</span></div></div>
     </section>
     <PublicGamePlayer slug={game.slug} title={game.title} />
-    <CommunityInteractions gameId={game.id} slug={game.slug} creatorUsername={game.creator_username} />
+    <CommunityInteractions gameId={game.id} creatorUsername={game.creator_username} />
     <p className="upload-stage-note">Games run in a separate isolated environment. Never enter personal information or passwords inside a community-created game.</p>
     <Link className="back-link" href="/explore">← Back to Explore</Link>
   </PlatformShell>;
