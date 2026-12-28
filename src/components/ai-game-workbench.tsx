@@ -173,6 +173,7 @@ export function AiGameWorkbench() {
   const [assistMode, setAssistMode] = useState<"explain" | "diagnose" | "fix">("diagnose");
   const [assistResult, setAssistResult] = useState("");
   const [assisting, setAssisting] = useState(false);
+  const [previewDevice, setPreviewDevice] = useState<"desktop" | "tablet" | "mobile">("desktop");
 
   const loadProjects = useCallback(async () => {
     try {
@@ -403,7 +404,13 @@ export function AiGameWorkbench() {
       {versions.length ? <section className="ai-version-panel"><div className="ai-version-heading"><span className="section-kicker">VERSION HISTORY</span><small>{versions.length} recent versions</small></div>{versions.map((version) => <div className="ai-version-row" key={version.id}><div><strong>Version {version.version_number}</strong><small>{version.change_note} · {new Date(version.created_at).toLocaleString()}</small></div><button type="button" onClick={() => restoreVersion(version)}>Restore</button></div>)}</section> : null}
       <GameTestChecklist />
       <div className="ai-preview-label"><span>LIVE PREVIEW</span><small>Sandboxed · no platform account access</small></div>
-      <iframe className="ai-game-preview" title={title + " preview"} sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={preview} />
+      <div className="ai-preview-toolbar" role="group" aria-label="Preview viewport size">
+        <span>VIEWPORT</span>
+        {(["desktop", "tablet", "mobile"] as const).map((device) => <button key={device} type="button" className={previewDevice === device ? "active" : ""} aria-pressed={previewDevice === device} onClick={() => setPreviewDevice(device)}>{device[0].toUpperCase() + device.slice(1)}</button>)}
+      </div>
+      <div className={"ai-preview-stage viewport-" + previewDevice}>
+        <iframe className="ai-game-preview" title={title + " preview"} sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={preview} />
+      </div>
       <p className="ai-result-footnote">Projects remain private drafts. Review imported assets and generated code before uploading through the normal game validation and publishing flow.</p>
     </section>
   </div>;
