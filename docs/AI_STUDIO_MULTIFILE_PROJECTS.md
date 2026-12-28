@@ -21,8 +21,8 @@ The older Stage 19 single-file save RPC is retained for compatibility. Existing 
 - Up to 40 files per project.
 - Serialized project file map: 2 MiB maximum.
 - Imported image/audio: 1 MiB per file; overall file-map limit still applies.
-- Project listing: latest 50 projects.
-- Version listing: latest 30 snapshots.
+- Project listing: latest 50 metadata-only rows; project file contents are fetched on demand.
+- Version listing: latest 30 metadata-only rows; snapshot files are fetched only when a restore is requested.
 - The file editor is a lightweight source editor, not a full IDE: no syntax highlighting, language server, terminal, package manager, build system or collaborative editing.
 - Imported asset paths are resolved to data URLs in the preview. ZIP export restores the binary asset file under its `assets/` path.
 - AI edits operate on the assembled game HTML and may not preserve complex file structures or asset references perfectly. Review the result and re-import/reconnect assets if needed.
