@@ -46,6 +46,7 @@ npm run build
 - [Isolated game runtime](docs/ISOLATED_GAME_RUNTIME.md)
 - [Game publishing](docs/GAME_PUBLISHING.md)
 - [Isolated runtime deployment](docs/GAME_RUNTIME_DEPLOYMENT.md)
+- [Public game player](docs/PUBLIC_GAME_PLAYER.md)
 
 ## Stage tracking
 - Stage 0: project foundation
