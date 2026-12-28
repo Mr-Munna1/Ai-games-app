@@ -106,3 +106,9 @@ Authentication and database features require a separately configured Supabase pr
 - Static pre-export checks for entry point, safe paths, duplicate paths, file and content limits, imported asset data URLs, and missing local references.
 - Errors block ZIP export; external URL and inline event-handler findings are warnings.
 - Checks are not a browser execution or compilation environment and do not replace server-side ZIP validation.
+
+
+### Stage 24 — Manual game play-testing
+- Added a seven-point manual QA checklist for startup, controls, mobile layout, gameplay loop, replay, assets and obvious runtime errors.
+- Creators can record Pass or Fail for each check, view progress, and reset the checklist.
+- Results are session-only and are not saved to the database or treated as automated certification.
