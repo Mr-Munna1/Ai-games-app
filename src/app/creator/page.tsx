@@ -1,0 +1,12 @@
+import Link from "next/link";
+import { PlatformShell } from "@/components/platform-shell";
+
+export default function CreatorPage() {
+  return <PlatformShell active="Creator space">
+    <div className="page-heading"><div className="section-kicker">BUILD YOUR CREATOR IDENTITY</div><h1 className="workspace-title">Creator <span>space.</span></h1><p className="workspace-subtitle">A home for your projects, uploads, and published games.</p></div>
+    <div className="creator-summary"><div className="creator-avatar">P</div><div><h2>Your creator profile</h2><p>Your public creator identity will appear here after account setup.</p></div><span className="draft-pill">SETUP PENDING</span></div>
+    <div className="creator-stats"><div><span>PROJECTS</span><strong>—</strong></div><div><span>PUBLISHED GAMES</span><strong>—</strong></div><div><span>FOLLOWERS</span><strong>—</strong></div></div>
+    <div className="section-topline creator-title"><div><div className="section-kicker">YOUR WORKBENCH</div><h2 className="section-title">Start a project</h2></div></div>
+    <div className="creator-actions"><Link href="/studio"><b>✳</b><strong>Create with AI</strong><small>Start from a game concept.</small><span>↗</span></Link><article><b>↑</b><strong>Upload a game</strong><small>Publish a browser-ready game build.</small><span className="coming-label">UPLOAD FLOW COMING NEXT</span></article></div>
+  </PlatformShell>;
+}
