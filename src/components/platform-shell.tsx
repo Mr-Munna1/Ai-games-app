@@ -6,6 +6,8 @@ const navigation = [
   { href: "/studio", label: "AI Studio", icon: "✳", accent: true },
   { href: "/creator", label: "Creator space", icon: "▧" },
   { href: "/community", label: "Community", icon: "◎" },
+  { href: "/notifications", label: "Notifications", icon: "♧" },
+  { href: "/activity", label: "Activity", icon: "◷" },
 ];
 
 export function PlatformShell({
