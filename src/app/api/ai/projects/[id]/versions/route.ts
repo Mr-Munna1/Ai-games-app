@@ -18,6 +18,6 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     .eq("project_id", id)
     .order("version_number", { ascending: false })
     .limit(30);
-  if (error) return NextResponse.json({ error: "Version history could not be loaded. Apply migration 0013." }, { status: 503 });
+  if (error) return NextResponse.json({ error: "Version history could not be loaded. Apply migration 0014." }, { status: 503 });
   return NextResponse.json({ versions: data ?? [] }, { headers: { "Cache-Control": "no-store" } });
 }
