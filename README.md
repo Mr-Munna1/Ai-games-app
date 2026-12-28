@@ -44,6 +44,7 @@ npm run build
 - [Game upload intake](docs/GAME_UPLOAD_INTAKE.md)
 - [Game build validation](docs/GAME_BUILD_VALIDATION.md)
 - [Isolated game runtime](docs/ISOLATED_GAME_RUNTIME.md)\n- [Game publishing](docs/GAME_PUBLISHING.md)
+- [Isolated runtime deployment](docs/GAME_RUNTIME_DEPLOYMENT.md)
 
 ## Stage tracking
 - Stage 0: project foundation
@@ -56,6 +57,7 @@ npm run build
 - Stage 7: Private browser-game ZIP upload intake and owner-scoped storage policies
 - Stage 8: Trusted ZIP validation worker and validation metadata
 - Stage 9: Isolated runtime iframe boundary and creator preview status page\n- Stage 10: Owner-controlled publishing workflow, safe public catalog view, and public game detail pages
+- Stage 11: R2 runtime deployment worker, signed preview tokens, and isolated Cloudflare game-serving Worker
 
 ## Deployment status
 Authentication and database features require a separately configured Supabase project, allowed redirect URLs, email settings and environment variables. Database migrations must be applied in order (0001–0006). Repository code alone does not mean the remote database or live sign-in flow is configured.
