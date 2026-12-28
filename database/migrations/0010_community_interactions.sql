@@ -68,6 +68,10 @@ CREATE POLICY creator_follows_insert_own ON public.creator_follows FOR INSERT TO
 DROP POLICY IF EXISTS creator_follows_delete_own ON public.creator_follows;
 CREATE POLICY creator_follows_delete_own ON public.creator_follows FOR DELETE TO authenticated USING (follower_id = (SELECT auth.uid()));
 
+DROP POLICY IF EXISTS game_reviews_select_approved_or_own ON public.game_reviews;
+CREATE POLICY game_reviews_select_approved_or_own ON public.game_reviews FOR SELECT TO authenticated
+USING (moderation_status = 'APPROVED' OR author_id = (SELECT auth.uid()));
+
 DROP POLICY IF EXISTS game_reviews_insert_own ON public.game_reviews;
 CREATE POLICY game_reviews_insert_own ON public.game_reviews FOR INSERT TO authenticated
 WITH CHECK (
@@ -99,7 +103,8 @@ CREATE POLICY community_reports_read_own ON public.community_reports FOR SELECT 
 
 REVOKE ALL ON public.creator_follows, public.game_reviews, public.review_helpful_votes, public.community_reports FROM PUBLIC, anon;
 GRANT SELECT, INSERT, DELETE ON public.creator_follows TO authenticated;
-GRANT INSERT, UPDATE ON public.game_reviews TO authenticated;
+GRANT SELECT, INSERT ON public.game_reviews TO authenticated;
+GRANT UPDATE (rating, body) ON public.game_reviews TO authenticated;
 GRANT SELECT, INSERT, DELETE ON public.review_helpful_votes TO authenticated;
 GRANT SELECT, INSERT ON public.community_reports TO authenticated;
 
