@@ -1,0 +1,33 @@
+# Stage 20 — Multi-file AI Studio projects
+
+## Included
+- Project files stored as a private JSONB file map.
+- File explorer and editable source pane for HTML, CSS, JavaScript and additional text/code files.
+- Create new files in safe relative paths.
+- Import image/audio assets (up to 1 MB each) as data-URL-backed asset entries.
+- Sandboxed preview that assembles the HTML, CSS and JavaScript files.
+- ZIP export with file paths preserved and data-URL assets decoded into binary files.
+- Multi-file version snapshots and restore.
+- AI edit flow continues to accept the assembled single-file preview and splits the returned game back into HTML/CSS/JavaScript files.
+
+## Database
+Apply `database/migrations/0014_ai_studio_multifile_projects.sql` after migrations 0001–0013.
+
+The migration adds `current_files` to `ai_studio_projects` and `files` to `ai_studio_project_versions`. The new `save_ai_studio_project_files` RPC verifies the signed-in owner, checks file count/path/value constraints, and writes the current project plus its version snapshot atomically. Direct client writes remain revoked. Each file map is limited to 2 MiB serialized JSON and 40 entries.
+
+The older Stage 19 single-file save RPC is retained for compatibility. Existing projects without a populated file map are converted in the editor from their stored HTML when opened.
+
+## Limits
+- Up to 40 files per project.
+- Serialized project file map: 2 MiB maximum.
+- Imported image/audio: 1 MiB per file; overall file-map limit still applies.
+- Project listing: latest 50 projects.
+- Version listing: latest 30 snapshots.
+- The file editor is a lightweight source editor, not a full IDE: no syntax highlighting, language server, terminal, package manager, build system or collaborative editing.
+- Imported asset paths are resolved to data URLs in the preview. ZIP export restores the binary asset file under its `assets/` path.
+- AI edits operate on the assembled game HTML and may not preserve complex file structures or asset references perfectly. Review the result and re-import/reconnect assets if needed.
+- Multi-file projects are private drafts. They are not automatically deployed or published. Use the existing upload and validation workflow after exporting a build.
+- The preview remains an untrusted sandbox and is not a substitute for server-side ZIP validation.
+
+## Dependency
+ZIP export uses `fflate`. Run `npm install` after pulling the change so the dependency is installed.
