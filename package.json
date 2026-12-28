@@ -21,7 +21,8 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "yauzl": "^3.2.0",
-    "@aws-sdk/client-s3": "^3.850.0"
+    "@aws-sdk/client-s3": "^3.850.0",
+    "fflate": "^0.8.2"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
