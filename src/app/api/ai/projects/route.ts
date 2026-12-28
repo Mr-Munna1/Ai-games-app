@@ -14,7 +14,7 @@ export async function GET() {
   if (!auth.user) return fail("Sign in to access your projects.", 401);
   const { data, error } = await supabase
     .from("ai_studio_projects")
-    .select("id,title,description,genre,current_html,current_files,current_version,created_at,updated_at")
+    .select("id,title,description,genre,current_version,updated_at")
     .order("updated_at", { ascending: false })
     .limit(50);
   if (error) return fail("Projects could not be loaded. Apply migration 0014 and try again.", 503);
