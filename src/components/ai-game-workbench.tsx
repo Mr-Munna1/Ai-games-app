@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";\nimport type { ChangeEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { ChangeEvent } from "react";
 import { strToU8, zipSync } from "fflate";
 
 type ProjectFiles = Record<string, string>;
