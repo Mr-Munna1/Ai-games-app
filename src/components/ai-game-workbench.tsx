@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 type GeneratedGame = { title: string; description: string; html: string };
 
