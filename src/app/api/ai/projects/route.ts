@@ -14,7 +14,7 @@ export async function GET() {
   if (!auth.user) return fail("Sign in to access your projects.", 401);
   const { data, error } = await supabase
     .from("ai_studio_projects")
-    .select("id,title,description,genre,current_html,current_version,created_at,updated_at")
+    .select("id,title,description,genre,current_html,current_files,current_version,created_at,updated_at")
     .order("updated_at", { ascending: false })
     .limit(50);
   if (error) return fail("Projects could not be loaded. Apply migration 0013 and try again.", 503);
@@ -33,21 +33,21 @@ export async function POST(request: Request) {
   const title = typeof body.title === "string" ? body.title.trim() : "";
   const description = typeof body.description === "string" ? body.description : "";
   const genre = typeof body.genre === "string" ? body.genre : "Other";
-  const html = typeof body.html === "string" ? body.html : "";
+  const html = typeof body.html === "string" ? body.html : "";\n  const files = body.files && typeof body.files === "object" && !Array.isArray(body.files) ? body.files : { "index.html": html };
   const changeNote = typeof body.changeNote === "string" ? body.changeNote : "Saved project";
   const projectId = typeof body.projectId === "string" ? body.projectId : null;
-  if (!title || title.length > 70 || description.length > 240 || html.length > 180000 || !/^<!doctype html>/i.test(html)) {
+  if (!title || title.length > 70 || description.length > 240 || html.length > 180000 || !/^<!doctype html>/i.test(html) || JSON.stringify(files).length > 2000000 || !("index.html" in files)) {
     return fail("Project details or HTML are invalid.", 400);
   }
   if (projectId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId)) {
     return fail("Invalid project ID.", 400);
   }
-  const { data, error } = await supabase.rpc("save_ai_studio_project", {
+  const { data, error } = await supabase.rpc("save_ai_studio_project_files", {
     p_project_id: projectId,
     p_title: title,
     p_description: description,
     p_genre: genre.slice(0, 30),
-    p_html: html,
+    p_files: files,
     p_change_note: changeNote.slice(0, 300),
   });
   if (error || typeof data !== "string") return fail("Project could not be saved. Confirm migration 0013 is applied.", 503);
