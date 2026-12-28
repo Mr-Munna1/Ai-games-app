@@ -66,4 +66,4 @@ npm run build
 - Stage 13: live catalog search, dynamic genre filters, popular/recent sorting, and locally saved games
 
 ## Deployment status
-Authentication and database features require a separately configured Supabase project, allowed redirect URLs, email settings and environment variables. Database migrations must be applied in order (0001–0006). Repository code alone does not mean the remote database or live sign-in flow is configured.
+Authentication and database features require a separately configured Supabase project, allowed redirect URLs, email settings and environment variables. Database migrations must be applied in order (0001–0008) for the current account, publishing, runtime, and public-player schema. Stage 13 discovery requires the public catalog view from migration 0008. Repository code alone does not mean the remote database or live sign-in flow is configured.
