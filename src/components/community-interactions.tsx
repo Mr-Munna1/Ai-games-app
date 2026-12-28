@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type Review = {
@@ -13,7 +14,7 @@ type Review = {
   helpful_count: number;
 };
 
-export function CommunityInteractions({ gameId, slug, creatorUsername }: { gameId: string; slug: string; creatorUsername: string | null }) {
+export function CommunityInteractions({ gameId, creatorUsername }: { gameId: string; creatorUsername: string | null }) {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [rating, setRating] = useState(5);
   const [body, setBody] = useState("");
@@ -25,7 +26,7 @@ export function CommunityInteractions({ gameId, slug, creatorUsername }: { gameI
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
     const supabase = createClient();
     const [{ data: reviewData }, { data: summary }, { data: auth }] = await Promise.all([
       supabase.from("approved_game_reviews").select("id,game_id,rating,body,created_at,author_username,author_display_name,helpful_count").eq("game_id", gameId).order("created_at", { ascending: false }).limit(30),
@@ -44,11 +45,11 @@ export function CommunityInteractions({ gameId, slug, creatorUsername }: { gameI
         setFollowing(Boolean(data));
       }
     }
-  }
+  }, [gameId, creatorUsername]);
 
-  useEffect(() => { void load(); }, [gameId, creatorUsername]);
+  useEffect(() => { void load(); }, [load]);
 
-  async function submitReview(event: React.FormEvent<HTMLFormElement>) {
+  async function submitReview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setMessage(""); setError("");
     try {
       const supabase = createClient();
