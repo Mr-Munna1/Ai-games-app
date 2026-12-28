@@ -1,38 +1,37 @@
-# Stage 2 — Authentication & User Accounts
+# Stage 4 — Supabase Authentication Integration
 
-## Stage outcome
+## Provider decision
+Supabase Auth is selected as the identity provider. Supabase Auth owns identity, password handling, email verification, recovery and session lifecycle. Platform PostgreSQL account tables remain the application-data layer.
 
-This stage establishes the account-entry experience and the security requirements for the real authentication integration.
+## Implemented
+- Supabase browser and server clients using `@supabase/ssr`.
+- Cookie-based session refresh through Next.js middleware.
+- Email/password registration with display-name user metadata.
+- Email/password sign-in.
+- Email verification callback at `/auth/callback`.
+- Password recovery email and password update screen at `/reset-password`.
+- Generic recovery confirmation text to avoid revealing whether an email is registered.
+- Environment variable template for project URL and publishable key.
+- No service-role key or provider secret exposed to the browser.
 
-### UI routes
-- `/login` — sign-in screen
-- `/register` — account creation screen
-- `/forgot-password` — account recovery screen
+## Required Supabase setup
+1. Create or select the Supabase project.
+2. Copy Project URL and publishable key from Supabase project API/Connect settings into environment variables.
+3. Add local and deployed application URLs to Supabase Auth allowed redirect URLs.
+4. Configure email provider/templates and verify confirmation and recovery redirects.
+5. Set the same environment variables in the hosting provider.
+6. Test registration, verification, sign-in, sign-out, recovery and reset.
 
-These are intentionally preview-only screens. Inputs and submit buttons are disabled because no authentication provider or database has been configured. They do not create accounts, authenticate users, or send recovery emails.
+## Environment
+Copy `.env.example` to `.env.local` and fill `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The publishable key is intended for client use. Never put a service-role/secret key in a `NEXT_PUBLIC_*` variable or commit it to Git.
 
-## Required production design
+## Status and boundaries
+Integration code is committed, but authentication is not live until project credentials, allowed redirect URLs, email configuration and deployment environment variables are supplied. The existing account SQL migration has not been applied; user/profile/role synchronization is a later stage. Never grant creator or admin permissions from client metadata. Admin remains a separate application and security boundary.
 
-- Use a maintained authentication provider/library and a persistent PostgreSQL database.
-- Store password hashes only when password authentication is selected; never store plaintext passwords.
-- Use secure, HTTP-only, same-site session cookies and rotate/revoke sessions appropriately.
-- Validate all inputs on the server, apply rate limits to sign-in and recovery endpoints, and use generic recovery responses to reduce account enumeration.
-- Verify email ownership before enabling sensitive account actions.
-- Keep role assignment server-controlled. Never accept creator/admin privileges from client form fields.
-- Enforce authorization on every protected server route and mutation.
-- Keep the admin application in its own repository with separate access controls. Normal player/creator sessions must never receive admin privileges.
-
-## Account model planned
-
-- User identity: stable ID, normalized email, display name, email verification status, created/updated timestamps.
-- Profile: avatar reference, bio, public profile settings.
-- Role: player and creator capabilities; administrative access is managed separately.
-- Session: provider-managed secure session lifecycle.
-
-## Integration decision still required
-
-Before implementing live authentication, choose the identity provider and confirm the database deployment. No provider credentials, database URL, email service, or secrets are included in this repository.
-
-## Verification
-
-The preview routes should be checked with lint, TypeScript, and production build. A successful UI build does not mean authentication is live.
+## Verification checklist
+- [ ] Lint and TypeScript pass.
+- [ ] Production build passes.
+- [ ] Registration sends a verification email.
+- [ ] Callback establishes a session.
+- [ ] Sign-in and session refresh work.
+- [ ] Recovery email and password update work.
