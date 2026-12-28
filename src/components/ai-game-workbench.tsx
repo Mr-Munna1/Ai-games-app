@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";\nimport type { ChangeEvent } from "react";
 import { strToU8, zipSync } from "fflate";
 
 type ProjectFiles = Record<string, string>;
@@ -151,7 +151,7 @@ export function AiGameWorkbench() {
     setFiles((current) => ({ ...current, [name]: "" })); setSelectedFile(name); setError("");
   }
 
-  async function importAsset(event: React.ChangeEvent<HTMLInputElement>) {
+  async function importAsset(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
@@ -179,7 +179,7 @@ export function AiGameWorkbench() {
         archive[name] = toZipBytes(value);
       }
       const zipped = zipSync(archive, { level: 6 });
-      const blob = new Blob([zipped], { type: "application/zip" });
+      const blob = new Blob([new Uint8Array(zipped).buffer], { type: "application/zip" });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url; anchor.download = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".zip";
