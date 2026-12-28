@@ -64,3 +64,7 @@ Checklist results are client-side session state only. They are not persisted, do
 ## Stage 25 — Responsive game preview viewports
 
 The live preview now includes Desktop, Tablet, and Mobile viewport presets. Selecting a preset resizes the sandboxed iframe within a centered preview stage so creators can inspect responsive layouts at representative widths. The game still runs in the same restricted iframe sandbox; the presets do not emulate physical devices, browser engines, touch hardware, or real device performance. Always test on actual target devices before publishing.
+
+ 
+## Stage 26 — Preview reload and fullscreen
+The live preview toolbar includes a reload control that remounts the sandboxed iframe, useful after testing a game state, and a fullscreen control that uses the browser Fullscreen API on the preview stage. Browsers may restrict fullscreen behavior; the toolbar reports unsupported or failed requests. Reloading resets the current preview session. These controls do not add platform access to the iframe and do not replace manual device testing.
