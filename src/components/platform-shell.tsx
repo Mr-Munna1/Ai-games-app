@@ -56,6 +56,8 @@ export function PlatformShell({
         <header className="topbar">
           <div className="breadcrumb">WORKSPACE <span>/</span> {active.toUpperCase()}</div>
           <div className="topbar-actions">
+            <Link className="topbar-utility-link" href="/notifications" aria-label="Notifications">♧</Link>
+            <Link className="topbar-utility-link" href="/activity" aria-label="Player activity">◷</Link>
             <span className="online-status"><i /> Platform preview</span>
             <Link className="topbar-avatar" href="/profile">P</Link>
           </div>
