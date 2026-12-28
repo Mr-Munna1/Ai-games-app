@@ -52,3 +52,10 @@ Imported image/audio files are grouped in an asset library, can be previewed in 
 The AI Studio runs client-side static pre-export checks for a root and non-empty `index.html`, safe relative paths, case-insensitive duplicate paths, the 40-file limit, the editor's 1.9 MB content budget, imported asset data-URL shape and 1 MiB asset limit, and local `src`, `href`, and CSS `url()` references. Missing local references and invalid project structure are errors and block ZIP export. External URLs and inline HTML event handlers are warnings.
 
 These checks are a convenience layer, not a security boundary or a browser test suite. They do not parse or compile HTML/CSS/JavaScript, execute the game, guarantee runtime correctness, or replace server-side ZIP validation. The generated project remains untrusted; test it in the sandbox preview and use the existing server-side upload validation before publishing.
+
+
+## Stage 24 — Manual game play-testing
+
+The workbench includes a seven-point manual checklist covering game startup, core controls, mobile layout, the main gameplay loop, restart/replay, local asset loading, and obvious runtime errors. Each check can be marked Pass or Fail; progress and a failed-check warning are shown. Creators can reset the checklist at any time.
+
+Checklist results are client-side session state only. They are not persisted, do not inspect the iframe automatically, and do not certify a build. Creators should test the sandboxed preview on the target devices and review browser-console errors themselves.
