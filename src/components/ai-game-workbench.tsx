@@ -32,9 +32,9 @@ function buildPreview(files: ProjectFiles): string {
   let html = resolveAssets(files["index.html"] || starterFiles["index.html"]);
   const css = resolveAssets(files["styles.css"] || "");
   const js = resolveAssets(files["game.js"] || "");
-  html = html.replace(/<link\\b[^>]*href=["']styles\\.css["'][^>]*>/i, "<style>" + css.replace(/<\\/style/gi, "<\\\\/style") + "</style>");
-  html = html.replace(/<script\\b[^>]*src=["']game\\.js["'][^>]*><\\/script>/i, "<script>" + js.replace(/<\\/script/gi, "<\\\\/script") + "</script>");
-  if (/<head\\b[^>]*>/i.test(html)) html = html.replace(/<head\\b[^>]*>/i, '$&<meta http-equiv="Content-Security-Policy" content="default-src \\'none\\'; script-src \\'unsafe-inline\\'; style-src \\'unsafe-inline\\'; img-src data:; media-src data:; font-src \\'none\\'; connect-src \\'none\\'; form-action \\'none\\'; base-uri \\'none\\'; frame-src \\'none\\'">');
+  html = html.replace(/<link\b[^>]*href=["']styles\.css["'][^>]*>/i, "<style>" + css.replace(/<\/style/gi, "<\\/style") + "</style>");
+  html = html.replace(/<script\b[^>]*src=["']game\.js["'][^>]*><\/script>/i, "<script>" + js.replace(/<\/script/gi, "<\\/script") + "</script>");
+  if (/<head\b[^>]*>/i.test(html)) html = html.replace(/<head\b[^>]*>/i, '$&<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; media-src data:; font-src \'none\'; connect-src \'none\'; form-action \'none\'; base-uri \'none\'; frame-src \'none\'">');
   return html;
 }
 
