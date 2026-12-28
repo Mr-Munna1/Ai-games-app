@@ -7,6 +7,6 @@ export default function CreatorPage() {
     <div className="creator-summary"><div className="creator-avatar">P</div><div><h2>Your creator profile</h2><p>Your public creator identity will appear here after account setup.</p></div><span className="draft-pill">SETUP PENDING</span></div>
     <div className="creator-stats"><div><span>PROJECTS</span><strong>—</strong></div><div><span>PUBLISHED GAMES</span><strong>—</strong></div><div><span>FOLLOWERS</span><strong>—</strong></div></div>
     <div className="section-topline creator-title"><div><div className="section-kicker">YOUR WORKBENCH</div><h2 className="section-title">Start a project</h2></div></div>
-    <div className="creator-actions"><Link href="/studio"><b>✳</b><strong>Create with AI</strong><small>Start from a game concept.</small><span>↗</span></Link><article><b>↑</b><strong>Upload a game</strong><small>Publish a browser-ready game build.</small><span className="coming-label">UPLOAD FLOW COMING NEXT</span></article></div>
+    <div className="creator-actions"><Link href="/studio"><b>✳</b><strong>Create with AI</strong><small>Start from a game concept.</small><span>↗</span></Link><Link href="/creator/upload"><b>↑</b><strong>Upload a game</strong><small>Send a browser-ready ZIP build for validation.</small><span className="coming-label">OPEN UPLOAD FLOW ↗</span></Link></div>
   </PlatformShell>;
 }
