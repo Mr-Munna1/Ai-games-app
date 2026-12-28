@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PlatformShell } from "@/components/platform-shell";
+import { PublicGamePlayer } from "@/components/public-game-player";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function PublicGamePage({ params }: { params: Promise<{ slug: string }> }) {
@@ -10,7 +11,7 @@ export default async function PublicGamePage({ params }: { params: Promise<{ slu
 
   const supabase = await createClient();
   const { data: game, error } = await supabase.from("published_games")
-    .select("id,slug,title,description,genre,published_at")
+    .select("id,slug,title,description,genre,published_at,play_count")
     .eq("slug", slug)
     .maybeSingle();
 
@@ -19,9 +20,11 @@ export default async function PublicGamePage({ params }: { params: Promise<{ slu
   return <PlatformShell active="Explore games">
     <div className="page-heading"><div className="section-kicker">COMMUNITY GAME / {game.genre.toUpperCase()}</div><h1 className="workspace-title">{game.title}<span>.</span></h1><p className="workspace-subtitle">{game.description || "A community-created browser game."}</p></div>
     <section className="public-game-panel">
-      <div className="public-game-art"><span>GAME LISTING</span><strong>▶</strong><small>{game.genre.toUpperCase()}</small></div>
-      <div className="public-game-copy"><span className="section-kicker">PUBLISHED GAME</span><h2>{game.title}</h2><p>{game.description || "The creator has not added a description yet."}</p><span className="publish-status published">PUBLIC LISTING</span></div>
+      <div className="public-game-art"><span>COMMUNITY GAME</span><strong>▶</strong><small>{game.genre.toUpperCase()}</small></div>
+      <div className="public-game-copy"><span className="section-kicker">PUBLISHED GAME</span><h2>{game.title}</h2><p>{game.description || "The creator has not added a description yet."}</p><div className="public-game-meta"><span className="publish-status published">PUBLIC LISTING</span><span>{(game.play_count ?? 0).toLocaleString("en-IN")} plays</span></div></div>
     </section>
-    <section className="runtime-notice"><strong>Game launch is not available yet</strong><p>This game is published in the catalog, but the isolated game runtime is still being connected. The uploaded build is not opened directly from the platform.</p><Link href="/explore">Discover more games ↗</Link></section>
+    <PublicGamePlayer slug={game.slug} title={game.title} />
+    <p className="upload-stage-note">Games run in a separate isolated environment. Never enter personal information or passwords inside a community-created game.</p>
+    <Link className="back-link" href="/explore">← Back to Explore</Link>
   </PlatformShell>;
 }
