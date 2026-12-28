@@ -31,3 +31,10 @@ The older Stage 19 single-file save RPC is retained for compatibility. Existing 
 
 ## Dependency
 ZIP export uses `fflate`. Run `npm install` after pulling the change so the dependency is installed.
+
+
+## Stage 21 — Advanced AI file assistance
+
+The Studio now provides selected-file AI tasks: explain code, diagnose likely issues, and request a fix for the selected file. The file-assist API authenticates the Supabase user, checks same-origin requests, restricts file paths and supported source types, limits source and response sizes, and calls the configured server-side OpenAI-compatible gateway. Imported assets are not sent to the provider. Fix mode returns only the selected file content; other project files remain unchanged. The creator must review changes and save the project to create a version snapshot.
+
+AI diagnostics are static model-assisted reviews, not execution, compilation, or guaranteed bug detection. The editor remains a lightweight textarea rather than a full IDE; syntax highlighting, language-server diagnostics, terminal/build tooling, and project-wide automated tests are not included. Provider configuration is still required. Generated and edited source remains untrusted and should be reviewed before export or publishing.
