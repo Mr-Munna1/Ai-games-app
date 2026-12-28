@@ -40,6 +40,7 @@ npm run build
 - [Database foundation](docs/DATABASE_FOUNDATION.md)
 - [Authentication plan](docs/AUTHENTICATION_PLAN.md)
 - [Account synchronization and RLS](docs/ACCOUNT_SYNC_AND_RLS.md)
+- [Profile management](docs/PROFILE_MANAGEMENT.md)
 
 ## Stage tracking
 - Stage 0: project foundation
@@ -48,6 +49,7 @@ npm run build
 - Stage 3: PostgreSQL account schema foundation
 - Stage 4: Supabase Auth integration code
 - Stage 5: Auth-to-account synchronization and RLS migration
+- Stage 6: Profile management UI and username database migration
 
 ## Deployment status
 Authentication and database features require a separately configured Supabase project, allowed redirect URLs, email settings and environment variables. Database migrations must be applied in order. Repository code alone does not mean the remote database or live sign-in flow is configured.
