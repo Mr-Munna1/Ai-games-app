@@ -45,6 +45,70 @@ function safeFileName(name: string) {
   return /^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,119}$/.test(name) && !name.includes("..") && !name.includes("//") && !name.startsWith("/");
 }
 
+type ValidationIssue = { severity: "error" | "warning"; message: string; file?: string };
+
+function validateProject(files: ProjectFiles): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  const names = Object.keys(files);
+  if (!Object.prototype.hasOwnProperty.call(files, "index.html")) issues.push({ severity: "error", message: "Root index.html is missing." });
+  else if (!files["index.html"]?.trim()) issues.push({ severity: "error", message: "index.html is empty." });
+  if (names.length > 40) issues.push({ severity: "error", message: "Project exceeds the 40-file limit." });
+
+  let total = 0;
+  const normalized = new Set<string>();
+  for (const [name, value] of Object.entries(files)) {
+    if (!safeFileName(name)) issues.push({ severity: "error", file: name, message: "Unsafe or unsupported relative file path." });
+    const key = name.toLowerCase();
+    if (normalized.has(key)) issues.push({ severity: "error", file: name, message: "Duplicate file path (case-insensitive)." });
+    normalized.add(key);
+    if (typeof value !== "string") {
+      issues.push({ severity: "error", file: name, message: "File content must be text or a supported data URL." });
+      continue;
+    }
+    total += value.length;
+    if (name.startsWith("assets/")) {
+      const match = value.match(/^data:[^,]*;base64,([A-Za-z0-9+/=]+)$/);
+      if (!match) issues.push({ severity: "error", file: name, message: "Imported asset is not a valid base64 data URL." });
+      else if (Math.ceil(match[1].length * 3 / 4) > 1024 * 1024) issues.push({ severity: "error", file: name, message: "Asset exceeds the 1 MiB limit." });
+    }
+    if (/\.(?:html|css|js)$/i.test(name) && /(?:https?:)?\/\//i.test(value)) {
+      issues.push({ severity: "warning", file: name, message: "External URLs found. They may be blocked in the sandbox preview." });
+    }
+    if (/\.html?$/i.test(name) && /\son[a-z]+\s*=/i.test(value)) {
+      issues.push({ severity: "warning", file: name, message: "Inline event handlers found. Prefer addEventListener in JavaScript." });
+    }
+  }
+  if (total > 1900000) issues.push({ severity: "error", message: "Project file map exceeds the editor's safe 1.9 MB content budget." });
+
+  const sourceNames = names.filter((name) => /\.(?:html|css|js)$/i.test(name));
+  for (const sourceName of sourceNames) {
+    const source = files[sourceName] ?? "";
+    const references: string[] = [];
+    const attrPattern = /\b(?:src|href)\s*=\s*["']([^"'#]+)["']/gi;
+    const cssPattern = /url\(\s*["']?([^"'\s)]+)["']?\s*\)/gi;
+    for (const match of source.matchAll(attrPattern)) references.push(match[1]);
+    for (const match of source.matchAll(cssPattern)) references.push(match[1]);
+    for (const reference of references) {
+      if (/^(?:data:|https?:|\/\/|mailto:|tel:|javascript:|#)/i.test(reference)) continue;
+      const clean = reference.split(/[?#]/, 1)[0].replace(/^\.\//, "");
+      if (!clean) continue;
+      const base = sourceName.includes("/") ? sourceName.slice(0, sourceName.lastIndexOf("/") + 1) : "";
+      const candidate = (base + clean).replace(/\\/g, "/");
+      const parts: string[] = [];
+      let unsafe = false;
+      for (const part of candidate.split("/")) {
+        if (part === "..") { if (!parts.length) unsafe = true; else parts.pop(); }
+        else if (part && part !== ".") parts.push(part);
+      }
+      const resolved = parts.join("/");
+      if (unsafe || !Object.prototype.hasOwnProperty.call(files, resolved)) {
+        issues.push({ severity: "error", file: sourceName, message: "Missing local reference: " + reference });
+      }
+    }
+  }
+  return issues;
+}
+
 function toZipBytes(value: string): Uint8Array {
   const match = value.match(/^data:[^,]*;base64,(.+)$/);
   if (!match) return strToU8(value);
@@ -312,7 +376,12 @@ export function AiGameWorkbench() {
     {error ? <p className="publish-warning" role="alert">{error}</p> : null}
     {notice ? <p className="ai-studio-notice" role="status">{notice}</p> : null}
     <section className="ai-multifile-workspace">
-      <header className="ai-multifile-heading"><div><span className="section-kicker">02 / PROJECT FILES</span><input className="ai-project-title-input" aria-label="Project title" value={title} maxLength={70} onChange={(event) => setTitle(event.target.value)} /><textarea className="ai-project-description-input" aria-label="Project description" value={description} maxLength={240} onChange={(event) => setDescription(event.target.value)} placeholder="Project description" /></div><div className="ai-multifile-actions"><button type="button" onClick={() => void saveProject()} disabled={saving}>{saving ? "Saving…" : "Save project"}</button><button type="button" onClick={downloadZip}>Export ZIP</button></div></header>
+      <header className="ai-multifile-heading"><div><span className="section-kicker">02 / PROJECT FILES</span><input className="ai-project-title-input" aria-label="Project title" value={title} maxLength={70} onChange={(event) => setTitle(event.target.value)} /><textarea className="ai-project-description-input" aria-label="Project description" value={description} maxLength={240} onChange={(event) => setDescription(event.target.value)} placeholder="Project description" /></div><div className="ai-multifile-actions"><button type="button" onClick={() => void saveProject()} disabled={saving}>{saving ? "Saving…" : "Save project"}</button><button type="button" onClick={downloadZip} disabled={validationErrors.length > 0}>Export ZIP</button></div></header>
+      <section className="ai-validation-panel" aria-live="polite">
+        <div className="ai-validation-heading"><div><span className="section-kicker">05 / BUILD CHECK</span><strong>Game validation</strong><small>{validationErrors.length ? validationErrors.length + " error(s) blocking export" : "No blocking errors"} · {validationWarnings.length} warning(s)</small></div><span className={"ai-validation-status" + (validationErrors.length ? " has-errors" : " is-ready")}>{validationErrors.length ? "FIX REQUIRED" : "CHECK COMPLETE"}</span></div>
+        {validation.length ? <ul>{validation.map((item, index) => <li key={item.severity + item.file + item.message + index} className={item.severity}><span>{item.severity === "error" ? "Error" : "Warning"}</span><p>{item.file ? item.file + " — " : ""}{item.message}</p></li>)}</ul> : <p className="ai-validation-clean">Entry point, file paths, project limits and local references passed the available static checks.</p>}
+        <small>Static checks only. This does not execute, compile or certify your game. Test the preview and review the exported build.</small>
+      </section>
       <div className="ai-file-workspace">
         <aside className="ai-file-sidebar"><div className="ai-file-sidebar-head"><strong>FILES</strong><button type="button" onClick={addFile}>+ File</button></div>{fileNames.filter((name) => !name.startsWith("assets/")).map((name) => <button key={name} type="button" className={"ai-file-entry" + (name === selectedFile ? " active" : "")} onClick={() => setSelectedFile(name)}><span>{name.endsWith(".css") ? "◈" : name.endsWith(".js") ? "JS" : "◇"}</span>{name}</button>)}<div className="ai-asset-sidebar-title">ASSET LIBRARY · {fileNames.filter((name) => name.startsWith("assets/")).length}</div>{fileNames.filter((name) => name.startsWith("assets/")).map((name) => <button key={name} type="button" className={"ai-file-entry ai-asset-entry" + (name === selectedFile ? " active" : "")} onClick={() => setSelectedFile(name)}><span>{files[name]?.startsWith("data:image/") ? "▧" : "♫"}</span>{name.slice(7)}</button>)}<label className="ai-import-asset">+ Import image / audio<input type="file" accept="image/*,audio/*" onChange={importAsset} /></label></aside>
         <div className="ai-file-editor"><div className="ai-file-editor-head"><strong>{selectedFile}</strong><span>{files[selectedFile]?.length.toLocaleString() ?? 0} chars</span>{selectedFile.startsWith("assets/") ? <button type="button" onClick={renameAsset}>Rename</button> : null}<button type="button" disabled={selectedFile === "index.html"} onClick={() => { setFiles((current) => { const next = { ...current }; delete next[selectedFile]; return next; }); setSelectedFile("index.html"); }}>Delete</button></div>{selectedFile.startsWith("assets/") ? <div className="ai-asset-preview">{files[selectedFile]?.startsWith("data:image/") ? <img src={files[selectedFile]} alt={selectedFile.slice(7)} /> : <audio controls preload="metadata" src={files[selectedFile]} /> }<p>{selectedFile.slice(7)} · imported asset · stored in project file map</p></div> : <textarea aria-label={"Edit " + selectedFile} spellCheck={false} value={files[selectedFile] ?? ""} onChange={(event) => setFiles((current) => ({ ...current, [selectedFile]: event.target.value }))} />}</div>
