@@ -59,3 +59,8 @@ These checks are a convenience layer, not a security boundary or a browser test 
 The workbench includes a seven-point manual checklist covering game startup, core controls, mobile layout, the main gameplay loop, restart/replay, local asset loading, and obvious runtime errors. Each check can be marked Pass or Fail; progress and a failed-check warning are shown. Creators can reset the checklist at any time.
 
 Checklist results are client-side session state only. They are not persisted, do not inspect the iframe automatically, and do not certify a build. Creators should test the sandboxed preview on the target devices and review browser-console errors themselves.
+
+
+## Stage 25 — Responsive game preview viewports
+
+The live preview now includes Desktop, Tablet, and Mobile viewport presets. Selecting a preset resizes the sandboxed iframe within a centered preview stage so creators can inspect responsive layouts at representative widths. The game still runs in the same restricted iframe sandbox; the presets do not emulate physical devices, browser engines, touch hardware, or real device performance. Always test on actual target devices before publishing.
