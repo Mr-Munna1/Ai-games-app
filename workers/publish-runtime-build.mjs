@@ -54,9 +54,8 @@ function openZip(path) {
   });
 }
 
-async function uploadArchive(zipPath, gameId, buildHash, s3, bucket) {
+async function uploadArchive(zipPath, gameId, buildHash, s3, bucket, uploaded) {
   const zip = await openZip(zipPath);
-  const uploaded = [];
   return new Promise((resolve, reject) => {
     let count = 0;
     let total = 0;
@@ -175,7 +174,7 @@ async function main() {
   try {
     const zipPath = join(tempDir, "build.zip");
     await writeFile(zipPath, bytes, { flag: "wx", mode: 0o600 });
-    uploaded = await uploadArchive(zipPath, gameId, buildHash, s3, bucket);
+    await uploadArchive(zipPath, gameId, buildHash, s3, bucket, uploaded);
     const { error: updateError } = await supabase.from("games")
       .update({ runtime_ready_at: new Date().toISOString(), runtime_error: null })
       .eq("id", gameId);
