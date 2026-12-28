@@ -25,10 +25,13 @@ function splitHtml(html: string): ProjectFiles {
 }
 
 function buildPreview(files: ProjectFiles, includeAssets = true): string {
-  const resolveAssets = (source: string) => includeAssets ? Object.entries(files).reduce(
-    (result, [name, value]) => name.startsWith("assets/") && value.startsWith("data:") ? result.replaceAll(name, value) : result,
-    source,
-  );
+  const resolveAssets = (source: string) => {
+    if (!includeAssets) return source;
+    return Object.entries(files).reduce(
+      (result, [name, value]) => name.startsWith("assets/") && value.startsWith("data:") ? result.replaceAll(name, value) : result,
+      source,
+    );
+  };
   let html = resolveAssets(files["index.html"] || starterFiles["index.html"]);
   const css = resolveAssets(files["styles.css"] || "");
   const js = resolveAssets(files["game.js"] || "");
