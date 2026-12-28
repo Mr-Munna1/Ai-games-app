@@ -172,7 +172,7 @@ export function AiGameWorkbench() {
         setAssistResult(result.explanation || "The selected file was updated. Review the diff in the editor and save a new project version.");
         setNotice("AI changed only " + selectedFile + ". Save project to keep this change in version history.");
       } else {
-        const findings = result.findings?.length ? "\\n\\n" + result.findings.map((item, index) => (index + 1) + ". " + item).join("\\n") : "";
+        const findings = result.findings?.length ? "\n\n" + result.findings.map((item, index) => (index + 1) + ". " + item).join("\n") : "";
         setAssistResult((result.explanation || "Analysis complete.") + findings);
       }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "AI file assistance failed."); }
