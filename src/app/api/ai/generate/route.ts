@@ -53,7 +53,8 @@ export async function POST(request: Request) {
 
   let endpoint: URL;
   try {
-    endpoint = new URL(baseUrl);\n    endpoint.pathname = endpoint.pathname.replace(/\\/$/, "") + "/chat/completions";
+    endpoint = new URL(baseUrl);
+    endpoint.pathname = endpoint.pathname.replace(/\/$/, "") + "/chat/completions";
     if (endpoint.protocol !== "https:" && endpoint.hostname !== "localhost") throw new Error("HTTPS required");
   } catch { return fail("AI provider endpoint must be a valid HTTPS URL.", 503); }
 
