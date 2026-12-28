@@ -24,8 +24,8 @@ function splitHtml(html: string): ProjectFiles {
   return { "index.html": source, "styles.css": css || "/* Add your game styles here */", "game.js": scripts.join("\n\n") || "// Add your game logic here" };
 }
 
-function buildPreview(files: ProjectFiles): string {
-  const resolveAssets = (source: string) => Object.entries(files).reduce(
+function buildPreview(files: ProjectFiles, includeAssets = true): string {
+  const resolveAssets = (source: string) => includeAssets ? Object.entries(files).reduce(
     (result, [name, value]) => name.startsWith("assets/") && value.startsWith("data:") ? result.replaceAll(name, value) : result,
     source,
   );
@@ -134,7 +134,7 @@ export function AiGameWorkbench() {
     if (editing) return;
     setEditing(true); setError(""); setNotice("");
     try {
-      const response = await fetch("/api/ai/edit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, html: buildPreview(files), instruction: editInstruction }) });
+      const response = await fetch("/api/ai/edit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, html: buildPreview(files, false), instruction: editInstruction }) });
       const result = await response.json() as { game?: { title: string; description: string; html: string }; error?: string };
       if (!response.ok || !result.game) throw new Error(result.error || "AI edit failed.");
       setTitle(result.game.title); setDescription(result.game.description); setFiles(splitHtml(result.game.html)); setSelectedFile("index.html"); setEditInstruction("");
