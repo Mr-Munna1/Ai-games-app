@@ -48,6 +48,7 @@ npm run build
 - [Isolated runtime deployment](docs/GAME_RUNTIME_DEPLOYMENT.md)
 - [Public game player](docs/PUBLIC_GAME_PLAYER.md)
 - [Game discovery](docs/GAME_DISCOVERY.md)
+- [Creator profiles](docs/CREATOR_PROFILES.md)
 
 ## Stage tracking
 - Stage 0: project foundation
@@ -64,6 +65,7 @@ npm run build
 - Stage 11: R2 runtime deployment worker, signed preview tokens, and isolated Cloudflare game-serving Worker
 - Stage 12: public game launch API, sandboxed player UI, and aggregate play counts
 - Stage 13: live catalog search, dynamic genre filters, popular/recent sorting, and locally saved games
+- Stage 14: public creator profiles, creator portfolios, aggregate creator stats, and creator attribution on game pages
 
 ## Deployment status
 Authentication and database features require a separately configured Supabase project, allowed redirect URLs, email settings and environment variables. Database migrations must be applied in order (0001–0008) for the current account, publishing, runtime, and public-player schema. Stage 13 discovery requires the public catalog view from migration 0008. Repository code alone does not mean the remote database or live sign-in flow is configured.
