@@ -1,1 +1,47 @@
-# Ai-games-app
+# AI Games Platform
+
+A creator-first gaming platform for AI-assisted game creation, manual game publishing, discovery, and play.
+
+> The public product name is not finalized. This repository uses a temporary technical project name.
+
+## Current foundation
+
+- Next.js App Router + React + TypeScript
+- Responsive first landing page
+- Initial product scope and architecture documentation
+- Planned web-first delivery, followed by an Android shell using Capacitor
+
+## Product principles
+
+- AI game creation and manual game uploads are both first-class workflows.
+- Free and paid AI Studio access will be supported.
+- Uploaded games are untrusted and must run in an isolated, sandboxed environment.
+- The admin control panel is a separate application and repository, not part of the main app.
+
+## Local development
+
+Requirements: Node.js 20.9+ and npm.
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3000.
+
+## Checks
+
+```bash
+npm run lint
+npm run typecheck
+npm run build
+```
+
+## Documentation
+
+- [Product scope](docs/PRODUCT_SCOPE.md)
+- [Initial architecture](docs/ARCHITECTURE.md)
+
+## Status
+
+Foundation stage. Authentication, database, upload processing, AI provider integration, game runtime, community, billing, and Android packaging are not implemented yet.
