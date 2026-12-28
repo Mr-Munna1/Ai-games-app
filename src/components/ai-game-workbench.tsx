@@ -349,7 +349,10 @@ export function AiGameWorkbench() {
   }
 
   const fileNames = Object.keys(files).sort((a, b) => a === "index.html" ? -1 : b === "index.html" ? 1 : a.localeCompare(b));
-  const preview = buildPreview(files);\n  const validation = validateProject(files);\n  const validationErrors = validation.filter((item) => item.severity === "error");\n  const validationWarnings = validation.filter((item) => item.severity === "warning");
+  const preview = buildPreview(files);
+  const validation = validateProject(files);
+  const validationErrors = validation.filter((item) => item.severity === "error");
+  const validationWarnings = validation.filter((item) => item.severity === "warning");
 
   return <div className="ai-workbench">
     <section className="ai-project-library">
