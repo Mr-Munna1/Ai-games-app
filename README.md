@@ -41,11 +41,14 @@ npm run build
 
 - [Product scope](docs/PRODUCT_SCOPE.md)
 - [Initial architecture](docs/ARCHITECTURE.md)
+- [Database foundation](docs/DATABASE_FOUNDATION.md)
+- [Authentication plan](docs/AUTHENTICATION_PLAN.md)
 
 ## Current status
 
 - Stage 0: project foundation
 - Stage 1: responsive platform workspace UI
 - Stage 2: account access preview routes (login, registration, password recovery)
+- Stage 3: PostgreSQL account schema migration and data model foundation
 
-Authentication is not live yet. The Stage 2 forms are intentionally disabled until an identity provider and database are configured. Upload processing, AI provider integration, game runtime, community backend, billing, and Android packaging are not implemented yet.
+Authentication and database connectivity are not live yet. The Stage 2 forms are intentionally disabled until an identity provider and database are configured. Stage 3 adds a versioned PostgreSQL migration but does not provision or connect a database. Upload processing, AI provider integration, game runtime, community backend, billing, and Android packaging are not implemented yet.
