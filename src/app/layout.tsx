@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import "./globals.css";
+import "./globals.css";\nimport "./publishing.css";
 
 export const metadata: Metadata = {
   title: "AI Games — Create, Publish, Play",
