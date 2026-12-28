@@ -11,6 +11,8 @@ type CatalogGame = {
   genre: string | null;
   published_at: string | null;
   play_count: number | null;
+  creator_username: string | null;
+  creator_display_name: string | null;
 };
 
 export default async function ExplorePage() {
@@ -20,8 +22,8 @@ export default async function ExplorePage() {
 
   if (configured) {
     const supabase = await createClient();
-    const { data, error } = await supabase.from("published_games")
-      .select("id,slug,title,description,genre,published_at,play_count")
+    const { data, error } = await supabase.from("public_creator_games")
+      .select("id,slug,title,description,genre,published_at,play_count,creator_username,creator_display_name")
       .order("published_at", { ascending: false })
       .limit(100);
     games = (data ?? []) as CatalogGame[];
@@ -35,7 +37,7 @@ export default async function ExplorePage() {
       <p className="workspace-subtitle">Find a new world, discover independent creators, and explore browser games published by the community.</p>
     </div>
     {unavailable ? (
-      <div className="empty-note">The public catalog is not connected yet. Configure Supabase and apply migrations 0001–0008 to enable community listings.</div>
+      <div className="empty-note">The public catalog is not connected yet. Configure Supabase and apply migrations 0001–0009 to enable community listings.</div>
     ) : games.length > 0 ? (
       <ExploreCatalog games={games} />
     ) : (
