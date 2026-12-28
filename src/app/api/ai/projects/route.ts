@@ -33,10 +33,10 @@ export async function POST(request: Request) {
   const title = typeof body.title === "string" ? body.title.trim() : "";
   const description = typeof body.description === "string" ? body.description : "";
   const genre = typeof body.genre === "string" ? body.genre : "Other";
-  const html = typeof body.html === "string" ? body.html : "";
   const files: Record<string, unknown> = body.files && typeof body.files === "object" && !Array.isArray(body.files)
     ? body.files as Record<string, unknown>
-    : { "index.html": html };
+    : { "index.html": typeof body.html === "string" ? body.html : "" };
+  const html = typeof files["index.html"] === "string" ? files["index.html"] : "";
   const changeNote = typeof body.changeNote === "string" ? body.changeNote : "Saved project";
   const projectId = typeof body.projectId === "string" ? body.projectId : null;
   const invalidFile = Object.entries(files).some(([name, value]) =>
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
   );
   if (!title || title.length > 70 || description.length > 240 || html.length > 180000
       || !/^<!doctype html>/i.test(html) || JSON.stringify(files).length > 2000000
-      || typeof files["index.html"] !== "string" || invalidFile || Object.keys(files).length > 40) {
+      || invalidFile || Object.keys(files).length < 1 || Object.keys(files).length > 40) {
     return fail("Project details or files are invalid.", 400);
   }
   if (projectId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId)) {
