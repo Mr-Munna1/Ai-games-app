@@ -78,6 +78,9 @@ export function AiGameWorkbench() {
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState(false);
   const [showCode, setShowCode] = useState(false);
+  const [assistMode, setAssistMode] = useState<"explain" | "diagnose" | "fix">("diagnose");
+  const [assistResult, setAssistResult] = useState("");
+  const [assisting, setAssisting] = useState(false);
 
   const loadProjects = useCallback(async () => {
     try {
@@ -151,6 +154,29 @@ export function AiGameWorkbench() {
       setNotice("AI update applied to the project files. Save to create a new version.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "AI edit failed."); }
     finally { setEditing(false); }
+  }
+
+  async function assistSelectedFile() {
+    if (assisting || selectedFile.startsWith("assets/")) return;
+    setAssisting(true); setError(""); setAssistResult("");
+    try {
+      const response = await fetch("/api/ai/file-assist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: assistMode, filePath: selectedFile, content: files[selectedFile] ?? "", projectTitle: title }),
+      });
+      const result = await response.json() as { explanation?: string; findings?: string[]; updatedContent?: string; error?: string };
+      if (!response.ok) throw new Error(result.error || "AI file assistance failed.");
+      if (assistMode === "fix" && typeof result.updatedContent === "string") {
+        setFiles((current) => ({ ...current, [selectedFile]: result.updatedContent as string }));
+        setAssistResult(result.explanation || "The selected file was updated. Review the diff in the editor and save a new project version.");
+        setNotice("AI changed only " + selectedFile + ". Save project to keep this change in version history.");
+      } else {
+        const findings = result.findings?.length ? "\\n\\n" + result.findings.map((item, index) => (index + 1) + ". " + item).join("\\n") : "";
+        setAssistResult((result.explanation || "Analysis complete.") + findings);
+      }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "AI file assistance failed."); }
+    finally { setAssisting(false); }
   }
 
   async function restoreVersion(version: Version) {
@@ -237,6 +263,13 @@ export function AiGameWorkbench() {
         <div className="ai-file-editor"><div className="ai-file-editor-head"><strong>{selectedFile}</strong><span>{files[selectedFile]?.length.toLocaleString() ?? 0} chars</span><button type="button" disabled={selectedFile === "index.html"} onClick={() => { setFiles((current) => { const next = { ...current }; delete next[selectedFile]; return next; }); setSelectedFile("index.html"); }}>Delete file</button></div><textarea aria-label={"Edit " + selectedFile} spellCheck={false} value={files[selectedFile] ?? ""} onChange={(event) => setFiles((current) => ({ ...current, [selectedFile]: event.target.value }))} /></div>
       </div>
       <div className="ai-edit-panel"><label className="ai-field-label" htmlFor="ai-edit-instruction">03 / AI PROJECT EDITOR</label><textarea id="ai-edit-instruction" rows={3} maxLength={1200} value={editInstruction} onChange={(event) => setEditInstruction(event.target.value)} placeholder="Ask AI to add a level, improve controls, change gameplay, or fix a bug..." /><button type="button" onClick={editWithAi} disabled={editing || editInstruction.trim().length < 8}>{editing ? "Applying AI changes…" : "✳ Edit project with AI"}</button></div>
+      <section className="ai-file-assist">
+        <div className="ai-file-assist-heading"><div><span className="section-kicker">04 / FILE INTELLIGENCE</span><strong>AI assistant · {selectedFile}</strong></div><select aria-label="AI file task" value={assistMode} onChange={(event) => setAssistMode(event.target.value as "explain" | "diagnose" | "fix")}><option value="diagnose">Find bugs</option><option value="explain">Explain code</option><option value="fix">Fix this file</option></select></div>
+        <button type="button" onClick={() => void assistSelectedFile()} disabled={assisting || selectedFile.startsWith("assets/") || (files[selectedFile] ?? "").length > 60000}>{assisting ? "Analysing…" : assistMode === "fix" ? "Fix selected file with AI" : assistMode === "explain" ? "Explain selected file" : "Analyse selected file"}</button>
+        {selectedFile.startsWith("assets/") ? <small>Choose a code, HTML, CSS or JavaScript file to use AI assistance.</small> : null}
+        {(files[selectedFile] ?? "").length > 60000 ? <small>AI assistance is limited to 60,000 characters per file.</small> : null}
+        {assistResult ? <pre className="ai-file-assist-result" role="status">{assistResult}</pre> : null}
+      </section>
       {versions.length ? <section className="ai-version-panel"><div className="ai-version-heading"><span className="section-kicker">VERSION HISTORY</span><small>{versions.length} recent versions</small></div>{versions.map((version) => <div className="ai-version-row" key={version.id}><div><strong>Version {version.version_number}</strong><small>{version.change_note} · {new Date(version.created_at).toLocaleString()}</small></div><button type="button" onClick={() => restoreVersion(version)}>Restore</button></div>)}</section> : null}
       <div className="ai-preview-label"><span>LIVE PREVIEW</span><small>Sandboxed · no platform account access</small></div>
       <iframe className="ai-game-preview" title={title + " preview"} sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={preview} />
