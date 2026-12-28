@@ -331,6 +331,8 @@ export function AiGameWorkbench() {
   }
 
   function downloadZip() {
+    const blocking = validateProject(files).filter((item) => item.severity === "error");
+    if (blocking.length) { setError("Fix " + blocking.length + " validation error(s) before exporting the ZIP."); return; }
     try {
       const archive: Record<string, Uint8Array> = {};
       for (const [name, value] of Object.entries(files)) {
