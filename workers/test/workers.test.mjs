@@ -326,3 +326,59 @@ test("queue emits structured success and failure events with duration", async ()
   ]);
   assert.ok(events.every((event) => Number.isFinite(event.durationMs) && event.durationMs >= 0));
 });
+
+
+test("queue retries failed jobs only up to the configured attempt limit", async () => {
+  const events = [];
+  const attempted = new Set();
+  const retryAttempts = new Map();
+  const deadLetter = new Set();
+  let calls = 0;
+  const jobs = {
+    findUploaded: async () => ["persistent-failure"],
+    findUndeployed: async () => [],
+    runWorker: async () => { calls += 1; return 9; },
+    attempted, retryAttempts, deadLetter, maxAttempts: 3,
+    log: (event) => events.push(event),
+  };
+  assert.equal(await runQueueOnce(jobs), 1);
+  assert.equal(await runQueueOnce(jobs), 1);
+  assert.equal(await runQueueOnce(jobs), 1);
+  assert.equal(await runQueueOnce(jobs), 0);
+  assert.equal(calls, 3);
+  assert.equal(deadLetter.has("validate-game-build.mjs:persistent-failure"), true);
+  assert.equal(events.at(-1).deadLetter, true);
+  assert.equal(events.at(-1).attempt, 3);
+});
+
+test("queue clears retry history after a successful retry", async () => {
+  const attempted = new Set();
+  const retryAttempts = new Map();
+  const deadLetter = new Set();
+  let calls = 0;
+  const jobs = {
+    findUploaded: async () => ["eventual-success"], findUndeployed: async () => [],
+    runWorker: async () => (++calls === 1 ? 1 : 0),
+    attempted, retryAttempts, deadLetter, maxAttempts: 3,
+  };
+  await runQueueOnce(jobs);
+  await runQueueOnce(jobs);
+  assert.equal(retryAttempts.has("validate-game-build.mjs:eventual-success"), false);
+  assert.equal(deadLetter.size, 0);
+  assert.equal(attempted.has("validate-game-build.mjs:eventual-success"), true);
+});
+
+test("queue dead-letters a worker that repeatedly throws", async () => {
+  const attempted = new Set();
+  const retryAttempts = new Map();
+  const deadLetter = new Set();
+  const jobs = {
+    findUploaded: async () => ["launch-error"], findUndeployed: async () => [],
+    runWorker: async () => { throw new Error("spawn failed"); },
+    attempted, retryAttempts, deadLetter, maxAttempts: 2,
+  };
+  await assert.rejects(runQueueOnce(jobs), /spawn failed/);
+  await assert.rejects(runQueueOnce(jobs), /spawn failed/);
+  assert.equal(deadLetter.has("validate-game-build.mjs:launch-error"), true);
+  assert.equal(await runQueueOnce(jobs), 0);
+});
