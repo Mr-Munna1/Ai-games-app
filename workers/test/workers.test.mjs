@@ -235,3 +235,19 @@ test("runtime rejects empty and null-byte path segments before storage lookup", 
     assert.equal(storageRead, false);
   }
 });
+
+
+import { validateArchiveEntryName } from "../lib/archive-entry.mjs";
+
+test("archive validation and publication share the same safe path policy", () => {
+  for (const valid of ["index.html", "assets/game.js", "Build/", "folder-name/file_1.bin"]) {
+    assert.equal(validateArchiveEntryName(valid), valid);
+  }
+  for (const invalid of [
+    "", "../secret", "assets/../secret", "./index.html", "/rooted/file",
+    "C:/game/index.html", "folder\\\\file.js", "folder//file.js",
+    "folder//", "folder/%00file.js", "folder\\u0000file.js", "folder/name:stream",
+  ]) {
+    assert.throws(() => validateArchiveEntryName(invalid), /invalid path|absolute path|traversal/i, invalid);
+  }
+});
