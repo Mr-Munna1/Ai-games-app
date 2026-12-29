@@ -134,3 +134,5 @@ Authentication and database features require a separately configured Supabase pr
 - No payment provider is connected. To grant PAID, insert a row into `ai_subscriptions` with trusted server access.
 - Migration 0016 has not yet been run against a live Supabase project.
 
+### Stage 29 — Android shell
+- Capacitor configuration and a GitHub Actions debug APK build. See [Android build](docs/ANDROID_BUILD.md).

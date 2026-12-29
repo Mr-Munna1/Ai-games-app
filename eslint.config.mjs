@@ -14,6 +14,6 @@ export default [
     languageOptions: { globals: globals.node },
   },
   {
-    ignores: [".next/**", "out/**", "build/**", "next-env.d.ts"],
+    ignores: [".next/**", "out/**", "build/**", "android/**", "next-env.d.ts"],
   },
 ];
