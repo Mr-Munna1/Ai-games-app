@@ -305,3 +305,24 @@ test("queue releases a job after a thrown worker error", async () => {
   await assert.rejects(runQueueOnce(jobs), /spawn failed/);
   assert.equal(attempted.has("validate-game-build.mjs:throws"), false);
 });
+
+
+test("queue emits structured success and failure events with duration", async () => {
+  const events = [];
+  let attempt = 0;
+  const jobs = {
+    findUploaded: async () => ["observable"],
+    findUndeployed: async () => [],
+    runWorker: async () => (++attempt === 1 ? 0 : 7),
+    attempted: new Set(),
+    log: (event) => events.push(event),
+  };
+  await runQueueOnce(jobs);
+  await runQueueOnce(jobs);
+  assert.equal(events.length, 2);
+  assert.deepEqual(events.map(({ type, status, exitCode }) => ({ type, status, exitCode })), [
+    { type: "upload_job_finished", status: "succeeded", exitCode: 0 },
+    { type: "upload_job_finished", status: "failed", exitCode: 7 },
+  ]);
+  assert.ok(events.every((event) => Number.isFinite(event.durationMs) && event.durationMs >= 0));
+});
