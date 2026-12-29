@@ -9,7 +9,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough, Transform } from "node:stream";
-import { pipeline } from "node:stream/promises";
+import { uploadObjectWithCleanupTracking } from "./lib/upload-object.mjs";
 
 
 function env(name) {
@@ -109,10 +109,10 @@ async function uploadArchive(zipPath, gameId, buildHash, s3, bucket, uploaded) {
           CacheControl: "public, max-age=31536000, immutable",
           Metadata: { "game-id": gameId, "build-sha256": buildHash },
         }));
-        await pipeline(stream, limiter, body);
-        await upload;
+        await uploadObjectWithCleanupTracking({
+          key, uploaded, source: stream, transform: limiter, destination: body, upload,
+        });
         if (actual !== entry.uncompressedSize) throw new Error("Archive entry size did not match its directory record.");
-        uploaded.push(key);
         zip.readEntry();
       })().catch(fail);
     });
