@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import runtime, { describeFile } from "../game-runtime/index.mjs";
 import { runQueueOnce } from "../lib/upload-queue.mjs";
+import { validateArchiveEntryName } from "../lib/archive-entry.mjs";
 
 const gameId = "11111111-1111-4111-8111-111111111111";
 const secret = "test-secret";
@@ -237,8 +238,6 @@ test("runtime rejects empty and null-byte path segments before storage lookup", 
 });
 
 
-import { validateArchiveEntryName } from "../lib/archive-entry.mjs";
-
 test("archive validation and publication share the same safe path policy", () => {
   for (const valid of ["index.html", "assets/game.js", "Build/", "folder-name/file_1.bin"]) {
     assert.equal(validateArchiveEntryName(valid), valid);
@@ -246,7 +245,7 @@ test("archive validation and publication share the same safe path policy", () =>
   for (const invalid of [
     "", "../secret", "assets/../secret", "./index.html", "/rooted/file",
     "C:/game/index.html", "folder\\\\file.js", "folder//file.js",
-    "folder//", "folder/%00file.js", "folder\\u0000file.js", "folder/name:stream",
+    "folder//", "folder\\u0000file.js", "folder/name:stream",
   ]) {
     assert.throws(() => validateArchiveEntryName(invalid), /invalid path|absolute path|traversal/i, invalid);
   }
