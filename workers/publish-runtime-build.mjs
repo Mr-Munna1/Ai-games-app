@@ -4,6 +4,7 @@ import { S3Client, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client
 import yauzl from "yauzl";
 import { MAX_ARCHIVE_BYTES, MAX_FILES, MAX_TOTAL_BYTES, MAX_FILE_BYTES, MAX_RATIO } from "./lib/archive-limits.mjs";
 import { createHash } from "node:crypto";
+import { validateArchiveEntryName } from "./lib/archive-entry.mjs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -29,19 +30,6 @@ function mimeType(path) {
     webm: "video/webm", wasm: "application/wasm", woff: "font/woff",
     woff2: "font/woff2", pck: "application/octet-stream", ttf: "font/ttf", txt: "text/plain; charset=utf-8",
   })[extension] ?? "application/octet-stream";
-}
-
-function safeEntryName(name) {
-  if (!name || name.includes("\\") || name.includes("\0") || name.startsWith("/") || /^[a-zA-Z]:/.test(name)) {
-    throw new Error("Archive contains an unsafe path.");
-  }
-  const parts = name.split("/");
-  const pathParts = name.endsWith("/") ? parts.slice(0, -1) : parts;
-  if (pathParts.some((part) => part === "." || part === ".." || part.length === 0)) {
-    throw new Error("Archive contains path traversal or an invalid path.");
-  }
-  if (parts.some((part) => part.includes(":"))) throw new Error("Archive contains a platform-specific path.");
-  return name;
 }
 
 function openZip(path) {
@@ -79,7 +67,7 @@ async function uploadArchive(zipPath, gameId, buildHash, s3, bucket, uploaded) {
       (async () => {
         count += 1;
         if (count > MAX_FILES) throw new Error("Archive contains too many entries.");
-        const name = safeEntryName(entry.fileName);
+        const name = validateArchiveEntryName(entry.fileName);
         const isDirectory = name.endsWith("/");
         const mode = (entry.externalFileAttributes >>> 16) & 0o170000;
         if (mode === 0o120000) throw new Error("Symbolic links are not allowed.");
