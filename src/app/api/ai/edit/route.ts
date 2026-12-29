@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { consumeAiRequest, modelForPlan } from "@/lib/ai/quota";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -44,15 +45,18 @@ export async function POST(request: Request) {
     if (endpoint.protocol !== "https:" && endpoint.hostname !== "localhost") throw new Error("HTTPS required");
   } catch { return fail("AI provider endpoint is invalid.", 503); }
 
+  const quota = await consumeAiRequest(supabase);
+  if (!quota.ok) return fail(quota.message, quota.status);
+
   let providerResponse: Response;
   try {
     providerResponse = await fetch(endpoint, {
       method: "POST",
       headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model,
+        model: modelForPlan(quota.plan, model),
         temperature: 0.45,
-        max_tokens: 6500,
+        max_tokens: quota.maxOutputTokens,
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: "You are editing an existing original single-file browser game. Return ONLY JSON with exactly title, description, html. Preserve working features unless the user explicitly asks to change them. Keep all code self-contained: inline CSS and JavaScript only. No external URLs, network requests, imports, iframes, forms, downloads, popups, browser storage, cookies, or platform integration. Support keyboard and touch where practical. Do not add copyrighted characters, brands, or copied levels. HTML must be a complete document starting with <!doctype html>. Do not return markdown fences." },

@@ -127,3 +127,10 @@ Authentication and database features require a separately configured Supabase pr
 - Upload limits: 200 MB ZIP, 150 MB per file, 500 MB expanded. Apply migration 0015. Supabase Free projects still cap uploads at 50 MB.
 - `npm run worker:process` validates and deploys new uploads automatically. It must run on a trusted server with the worker secrets; redeploy the runtime Worker after this change.
 - Not yet tested with a real Unity or Godot build. Godot threaded exports are not supported, and browser storage (saved progress) is unavailable inside the sandbox.
+
+### Stage 28 — AI Studio plans and quotas
+- FREE: 20 AI requests per month and 3 saved projects. PAID: 500 and 50. Edit `ai_plan_limits` to change them.
+- Limits are enforced in the database (migration 0016). A request counts even if the AI provider fails.
+- No payment provider is connected. To grant PAID, insert a row into `ai_subscriptions` with trusted server access.
+- Migration 0016 has not yet been run against a live Supabase project.
+

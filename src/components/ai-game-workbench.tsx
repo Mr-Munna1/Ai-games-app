@@ -176,6 +176,16 @@ export function AiGameWorkbench() {
   const [previewDevice, setPreviewDevice] = useState<"desktop" | "tablet" | "mobile">("desktop");
   const [previewKey, setPreviewKey] = useState(0);
   const previewStageRef = useRef<HTMLDivElement | null>(null);
+  const [usage, setUsage] = useState<{ plan: string; used: number; limit: number; projects: number; maxProjects: number } | null>(null);
+
+  const loadUsage = useCallback(async () => {
+    try {
+      const response = await fetch("/api/ai/usage", { cache: "no-store" });
+      const result = await response.json() as { usage?: { plan: string; used: number; limit: number; projects: number; maxProjects: number } };
+      setUsage(response.ok && result.usage ? result.usage : null);
+    } catch { setUsage(null); }
+  }, []);
+  useEffect(() => { void loadUsage(); }, [loadUsage]);
 
   const loadProjects = useCallback(async () => {
     try {
@@ -221,7 +231,7 @@ export function AiGameWorkbench() {
       setTitle(result.game.title); setDescription(result.game.description); setFiles(splitHtml(result.game.html)); setSelectedFile("index.html");
       setNotice("Game generated and separated into HTML, CSS and JavaScript files. Save the project to keep it.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Game generation failed."); }
-    finally { setLoading(false); }
+    finally { setLoading(false); void loadUsage(); }
   }
 
   async function saveProject(changeNote = "Saved project") {
@@ -235,7 +245,7 @@ export function AiGameWorkbench() {
       setProjectId(result.projectId); setNotice("Multi-file project saved. Version history updated.");
       await loadProjects(); await loadVersions(result.projectId);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Project could not be saved."); }
-    finally { setSaving(false); }
+    finally { setSaving(false); void loadUsage(); }
   }
 
   async function editWithAi() {
@@ -248,7 +258,7 @@ export function AiGameWorkbench() {
       setTitle(result.game.title); setDescription(result.game.description); setFiles(splitHtml(result.game.html)); setSelectedFile("index.html"); setEditInstruction("");
       setNotice("AI update applied to the project files. Save to create a new version.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "AI edit failed."); }
-    finally { setEditing(false); }
+    finally { setEditing(false); void loadUsage(); }
   }
 
   async function assistSelectedFile() {
@@ -271,7 +281,7 @@ export function AiGameWorkbench() {
         setAssistResult((result.explanation || "Analysis complete.") + findings);
       }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "AI file assistance failed."); }
-    finally { setAssisting(false); }
+    finally { setAssisting(false); void loadUsage(); }
   }
 
   async function restoreVersion(version: Version) {
@@ -382,6 +392,7 @@ export function AiGameWorkbench() {
       </div>
       <button className="ai-generate-button" type="button" onClick={generate} disabled={loading || prompt.trim().length < 20}>{loading ? "Generating…" : "✳ Generate playable game ↗"}</button>
     </section>
+    {usage ? <p className="ai-studio-notice">{usage.plan} plan · {usage.used}/{usage.limit} AI requests this month · {usage.projects}/{usage.maxProjects} saved projects</p> : null}
     {error ? <p className="publish-warning" role="alert">{error}</p> : null}
     {notice ? <p className="ai-studio-notice" role="status">{notice}</p> : null}
     <section className="ai-multifile-workspace">

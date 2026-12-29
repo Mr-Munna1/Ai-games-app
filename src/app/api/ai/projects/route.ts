@@ -59,6 +59,7 @@ export async function POST(request: Request) {
     p_files: files,
     p_change_note: changeNote.slice(0, 300),
   });
+  if (error?.message.includes("AI_PROJECT_LIMIT")) return fail("Your plan's saved project limit is reached.", 403);
   if (error || typeof data !== "string") return fail("Project could not be saved. Confirm migration 0014 is applied.", 503);
   return NextResponse.json({ projectId: data }, { headers: { "Cache-Control": "no-store" } });
 }

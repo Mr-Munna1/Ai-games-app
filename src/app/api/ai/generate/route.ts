@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { consumeAiRequest, modelForPlan } from "@/lib/ai/quota";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -68,15 +69,18 @@ export async function POST(request: Request) {
     "Keep the game simple, original, and playable. Do not include markdown fences or explanatory text.",
   ].join(" ");
 
+  const quota = await consumeAiRequest(supabase);
+  if (!quota.ok) return fail(quota.message, quota.status);
+
   let providerResponse: Response;
   try {
     providerResponse = await fetch(endpoint, {
       method: "POST",
       headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model,
+        model: modelForPlan(quota.plan, model),
         temperature: 0.7,
-        max_tokens: 6500,
+        max_tokens: quota.maxOutputTokens,
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: systemPrompt },
