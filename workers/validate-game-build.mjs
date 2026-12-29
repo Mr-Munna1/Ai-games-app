@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import yauzl from "yauzl";
 import { MAX_ARCHIVE_BYTES, MAX_FILES, MAX_TOTAL_BYTES, MAX_FILE_BYTES, MAX_RATIO } from "./lib/archive-limits.mjs";
 import { createHash } from "node:crypto";
+import { validateArchiveEntryName } from "./lib/archive-entry.mjs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,15 +13,6 @@ function requiredEnv(name) {
   const value = process.env[name];
   if (!value) throw new Error(`Missing required environment variable: ${name}`);
   return value;
-}
-
-function validateEntryPath(name) {
-  if (!name || name.includes("\\") || name.includes("\0")) throw new Error("Archive contains an invalid path.");
-  if (name.startsWith("/") || /^[a-zA-Z]:/.test(name)) throw new Error("Archive contains an absolute path.");
-  const parts = name.split("/");
-  if (parts.some((part) => part === ".." || part === ".")) throw new Error("Archive contains a path traversal entry.");
-  if (parts.some((part) => part.length === 0) && !name.endsWith("/")) throw new Error("Archive contains an invalid empty path segment.");
-  return name;
 }
 
 function openZip(path) {
@@ -52,7 +44,7 @@ async function inspectArchive(path) {
       try {
         count += 1;
         if (count > MAX_FILES) throw new Error("Archive contains too many files.");
-        const name = validateEntryPath(entry.fileName);
+        const name = validateArchiveEntryName(entry.fileName);
         const directory = name.endsWith("/");
         const unixMode = (entry.externalFileAttributes >>> 16) & 0o170000;
         if (unixMode === 0o120000) throw new Error("Symbolic links are not allowed.");
