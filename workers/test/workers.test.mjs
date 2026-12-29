@@ -52,3 +52,80 @@ test("queue runs each job once", async () => {
   assert.equal(await runQueueOnce(jobs), 0);
   assert.deepEqual(calls, ["validate-game-build.mjs:a", "publish-runtime-build.mjs:b"]);
 });
+
+
+test("runtime rejects unsupported methods before reading storage", async () => {
+  const response = await runtime.fetch(new Request("https://games.example/preview/token/" + gameId + "/index.html", { method: "POST" }), {
+    GAME_RUNTIME_SIGNING_SECRET: secret,
+    PLATFORM_ORIGIN: "https://platform.example",
+    RUNTIME_BUILDS: { get: async () => { throw new Error("storage must not be read"); } },
+  });
+  assert.equal(response.status, 405);
+  assert.equal(response.headers.get("allow"), "GET, HEAD");
+});
+
+test("runtime rejects missing configuration", async () => {
+  const response = await runtime.fetch(new Request("https://games.example/preview/token/" + gameId + "/index.html"), {});
+  assert.equal(response.status, 503);
+});
+
+test("runtime rejects invalid platform origins", async () => {
+  const response = await runtime.fetch(new Request("https://games.example/preview/token/" + gameId + "/index.html"), {
+    GAME_RUNTIME_SIGNING_SECRET: secret,
+    PLATFORM_ORIGIN: "http://platform.example",
+    RUNTIME_BUILDS: { get: async () => { throw new Error("storage must not be read"); } },
+  });
+  assert.equal(response.status, 503);
+});
+
+test("runtime rejects malformed and tampered preview tokens", async () => {
+  const env = {
+    GAME_RUNTIME_SIGNING_SECRET: secret,
+    PLATFORM_ORIGIN: "https://platform.example",
+    RUNTIME_BUILDS: { get: async () => { throw new Error("storage must not be read"); } },
+  };
+  const malformed = await runtime.fetch(new Request(`https://games.example/preview/not-a-token/${gameId}/index.html`), env);
+  assert.equal(malformed.status, 403);
+
+  const valid = await token();
+  const [payload, signature] = valid.split(".");
+  const tampered = await runtime.fetch(new Request(`https://games.example/preview/${payload}.${signature.slice(0, -2)}aa/${gameId}/index.html`), env);
+  assert.equal(tampered.status, 403);
+});
+
+test("runtime rejects a token scoped to another game", async () => {
+  const otherGameId = "22222222-2222-4222-8222-222222222222";
+  const payload = Buffer.from(JSON.stringify({
+    aud: "game-preview", gameId: otherGameId, buildSha256: "a".repeat(64), exp: Math.floor(Date.now() / 1000) + 60,
+  })).toString("base64url");
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
+  const tokenValue = `${payload}.${Buffer.from(signature).toString("base64url")}`;
+  const response = await runtime.fetch(new Request(`https://games.example/preview/${tokenValue}/${gameId}/index.html`), {
+    GAME_RUNTIME_SIGNING_SECRET: secret,
+    PLATFORM_ORIGIN: "https://platform.example",
+    RUNTIME_BUILDS: { get: async () => { throw new Error("storage must not be read"); } },
+  });
+  assert.equal(response.status, 403);
+});
+
+test("runtime rejects encoded traversal paths before storage lookup", async () => {
+  let storageRead = false;
+  const response = await runtime.fetch(new Request(`https://games.example/preview/${await token()}/${gameId}/folder%2F..%2Fsecret.txt`), {
+    GAME_RUNTIME_SIGNING_SECRET: secret,
+    PLATFORM_ORIGIN: "https://platform.example",
+    RUNTIME_BUILDS: { get: async () => { storageRead = true; return null; } },
+  });
+  assert.equal(response.status, 400);
+  assert.equal(storageRead, false);
+});
+
+test("runtime serves HEAD without returning an object body", async () => {
+  const response = await runtime.fetch(new Request(`https://games.example/preview/${await token()}/${gameId}/index.html`, { method: "HEAD" }), {
+    GAME_RUNTIME_SIGNING_SECRET: secret,
+    PLATFORM_ORIGIN: "https://platform.example",
+    RUNTIME_BUILDS: { get: async () => ({ body: "should-not-be-returned", writeHttpMetadata() {} }) },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "");
+});
