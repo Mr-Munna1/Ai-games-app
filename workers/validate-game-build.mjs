@@ -1,16 +1,12 @@
 #!/usr/bin/env node
 import { createClient } from "@supabase/supabase-js";
 import yauzl from "yauzl";
+import { MAX_ARCHIVE_BYTES, MAX_FILES, MAX_TOTAL_BYTES, MAX_FILE_BYTES, MAX_RATIO } from "./lib/archive-limits.mjs";
 import { createHash } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const MAX_ARCHIVE_BYTES = 50 * 1024 * 1024;
-const MAX_FILES = 2000;
-const MAX_TOTAL_UNCOMPRESSED = 200 * 1024 * 1024;
-const MAX_FILE_UNCOMPRESSED = 20 * 1024 * 1024;
-const MAX_COMPRESSION_RATIO = 100;
 
 function requiredEnv(name) {
   const value = process.env[name];
@@ -67,10 +63,10 @@ async function inspectArchive(path) {
         seen.add(normalized);
         if (directory) { zip.readEntry(); return; }
 
-        if (entry.uncompressedSize > MAX_FILE_UNCOMPRESSED) throw new Error("A file exceeds the 20 MB expanded limit.");
+        if (entry.uncompressedSize > MAX_FILE_BYTES) throw new Error("A file exceeds the 150 MB expanded limit.");
         total += entry.uncompressedSize;
-        if (total > MAX_TOTAL_UNCOMPRESSED) throw new Error("Archive exceeds the 200 MB expanded limit.");
-        if (entry.uncompressedSize > 0 && (entry.compressedSize === 0 || entry.uncompressedSize / entry.compressedSize > MAX_COMPRESSION_RATIO)) {
+        if (total > MAX_TOTAL_BYTES) throw new Error("Archive exceeds the 500 MB expanded limit.");
+        if (entry.uncompressedSize > 0 && (entry.compressedSize === 0 || entry.uncompressedSize / entry.compressedSize > MAX_RATIO)) {
           throw new Error("Archive exceeds the allowed compression ratio.");
         }
         if (name === "index.html") hasIndex = true;
@@ -80,7 +76,7 @@ async function inspectArchive(path) {
           let actual = 0;
           stream.on("data", (chunk) => {
             actual += chunk.length;
-            if (actual > MAX_FILE_UNCOMPRESSED) stream.destroy(new Error("Expanded file exceeded its limit."));
+            if (actual > MAX_FILE_BYTES) stream.destroy(new Error("Expanded file exceeded its limit."));
           });
           stream.on("error", fail);
           stream.on("end", () => {
@@ -129,7 +125,7 @@ async function main() {
         status: "VALIDATED", processing_error: null, validated_at: new Date().toISOString(), build_sha256: sha256,
       }).eq("id", gameId).eq("status", "PROCESSING");
       if (error) throw error;
-      process.stdout.write(JSON.stringify({ gameId, status: "VALIDATED", sha256, ...result }) + "\\n");
+      process.stdout.write(JSON.stringify({ gameId, status: "VALIDATED", sha256, ...result }) + "\n");
     } finally {
       await rm(tempDir, { recursive: true, force: true });
     }
@@ -139,7 +135,7 @@ async function main() {
       status: "REJECTED", processing_error: reason, validated_at: new Date().toISOString(),
     }).eq("id", gameId).eq("status", "PROCESSING");
     if (updateError) throw updateError;
-    process.stderr.write(JSON.stringify({ gameId, status: "REJECTED", reason }) + "\\n");
+    process.stderr.write(JSON.stringify({ gameId, status: "REJECTED", reason }) + "\n");
     process.exitCode = 2;
   }
 }

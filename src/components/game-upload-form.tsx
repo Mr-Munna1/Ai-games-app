@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-const MAX_FILE_SIZE = 50 * 1024 * 1024;
+const MAX_FILE_SIZE = 200 * 1024 * 1024;
 const genres = ["Adventure", "Arcade", "Puzzle", "Racing", "Strategy", "Action", "Other"];
 
 export function GameUploadForm({ userId }: { userId: string }) {
@@ -36,7 +36,7 @@ export function GameUploadForm({ userId }: { userId: string }) {
       return;
     }
     if (file.size < 1 || file.size > MAX_FILE_SIZE) {
-      setError("ZIP file must be smaller than 50 MB.");
+      setError("ZIP file must be 200 MB or smaller.");
       return;
     }
 
@@ -112,7 +112,7 @@ export function GameUploadForm({ userId }: { userId: string }) {
         <label className="auth-field">
           <span>Game build (.zip)</span>
           <input id="game-zip-file" type="file" accept=".zip,application/zip" onChange={(event) => setFile(event.target.files?.[0] ?? null)} disabled={uploading} required />
-          <small className="field-hint">Maximum 50 MB · ZIP only · Root entry file must be index.html</small>
+          <small className="field-hint">Maximum 200 MB · ZIP only · Root entry file must be index.html</small>
         </label>
         {file && <div className="selected-file"><span>▣</span><div><strong>{file.name}</strong><small>{(file.size / (1024 * 1024)).toFixed(2)} MB · Ready to upload</small></div></div>}
         <div className="upload-security-note"><strong>Private upload</strong><p>Files are stored in your own private folder. ZIP contents are not executed or made public by this upload form.</p></div>

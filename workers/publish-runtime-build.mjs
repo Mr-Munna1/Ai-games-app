@@ -2,6 +2,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { S3Client, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import yauzl from "yauzl";
+import { MAX_ARCHIVE_BYTES, MAX_FILES, MAX_TOTAL_BYTES, MAX_FILE_BYTES, MAX_RATIO } from "./lib/archive-limits.mjs";
 import { createHash } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -9,11 +10,6 @@ import { join } from "node:path";
 import { PassThrough, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
-const MAX_ARCHIVE_BYTES = 50 * 1024 * 1024;
-const MAX_FILES = 2000;
-const MAX_TOTAL_BYTES = 200 * 1024 * 1024;
-const MAX_FILE_BYTES = 20 * 1024 * 1024;
-const MAX_RATIO = 100;
 
 function env(name) {
   const value = process.env[name];
@@ -31,7 +27,7 @@ function mimeType(path) {
     gif: "image/gif", svg: "image/svg+xml", ico: "image/x-icon",
     mp3: "audio/mpeg", ogg: "audio/ogg", wav: "audio/wav", mp4: "video/mp4",
     webm: "video/webm", wasm: "application/wasm", woff: "font/woff",
-    woff2: "font/woff2", ttf: "font/ttf", txt: "text/plain; charset=utf-8",
+    woff2: "font/woff2", pck: "application/octet-stream", ttf: "font/ttf", txt: "text/plain; charset=utf-8",
   })[extension] ?? "application/octet-stream";
 }
 
@@ -95,9 +91,9 @@ async function uploadArchive(zipPath, gameId, buildHash, s3, bucket, uploaded) {
         names.add(normalized);
 
         if (isDirectory) { zip.readEntry(); return; }
-        if (entry.uncompressedSize > MAX_FILE_BYTES) throw new Error("A file exceeds the 20 MB expanded limit.");
+        if (entry.uncompressedSize > MAX_FILE_BYTES) throw new Error("A file exceeds the 150 MB expanded limit.");
         total += entry.uncompressedSize;
-        if (total > MAX_TOTAL_BYTES) throw new Error("Archive exceeds the 200 MB expanded limit.");
+        if (total > MAX_TOTAL_BYTES) throw new Error("Archive exceeds the 500 MB expanded limit.");
         if (entry.uncompressedSize > 0 && (entry.compressedSize === 0 || entry.uncompressedSize / entry.compressedSize > MAX_RATIO)) {
           throw new Error("Archive exceeds the allowed compression ratio.");
         }
@@ -180,7 +176,7 @@ async function main() {
       .update({ runtime_ready_at: new Date().toISOString(), runtime_error: null })
       .eq("id", gameId);
     if (updateError) throw updateError;
-    process.stdout.write(JSON.stringify({ gameId, status: "RUNTIME_READY", uploadedFiles: uploaded.length, buildHash }) + "\\n");
+    process.stdout.write(JSON.stringify({ gameId, status: "RUNTIME_READY", uploadedFiles: uploaded.length, buildHash }) + "\n");
   } catch (processingError) {
     await Promise.all(uploaded.map((key) => s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: key })).catch(() => undefined)));
     const reason = (processingError instanceof Error ? processingError.message : "Runtime deployment failed.").slice(0, 240);
@@ -192,6 +188,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  process.stderr.write((error instanceof Error ? error.message : "Runtime deployment failed.") + "\\n");
+  process.stderr.write((error instanceof Error ? error.message : "Runtime deployment failed.") + "\n");
   process.exitCode = 1;
 });

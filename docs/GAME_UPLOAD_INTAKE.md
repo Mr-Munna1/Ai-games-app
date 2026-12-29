@@ -3,7 +3,7 @@
 ## Included
 - Authenticated creator upload page at /creator/upload.
 - Browser-ready ZIP upload form with title, description and genre metadata.
-- Client-side limits: ZIP extension and maximum 50 MB.
+- Client-side limits: ZIP extension and maximum 200 MB.
 - Private Supabase Storage bucket named game-builds.
 - Game metadata table with owner-scoped row-level security.
 - Column-level grants prevent normal creator sessions from changing owner, upload key, file size or workflow status.
@@ -20,7 +20,7 @@ In the dedicated platform Supabase project, apply in order:
 Do not apply to the CastDoo project. Never put a service-role key in browser code or repository files.
 
 ## ZIP contract
-- One .zip archive, maximum 50 MB.
+- One .zip archive, maximum 200 MB.
 - The expected entry file is index.html at the archive root.
 - This stage checks extension and size only. It does not inspect ZIP paths, decompress files, validate index.html, scan malware, or execute uploaded content.
 - The upload remains in a private bucket. No public URL or iframe is generated.

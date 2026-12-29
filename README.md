@@ -121,3 +121,9 @@ Authentication and database features require a separately configured Supabase pr
 ### Stage 26 — Preview controls
 - Added a reload action that restarts the sandboxed preview iframe and a browser fullscreen action for focused play-testing.
 - Fullscreen availability depends on browser/device support. The preview remains sandboxed and does not receive platform account access.
+
+### Stage 27 — Engine web builds and automatic processing
+- The isolated runtime now sends the headers that engine web exports (Unity, Godot) need, including pre-compressed Unity files.
+- Upload limits: 200 MB ZIP, 150 MB per file, 500 MB expanded. Apply migration 0015. Supabase Free projects still cap uploads at 50 MB.
+- `npm run worker:process` validates and deploys new uploads automatically. It must run on a trusted server with the worker secrets; redeploy the runtime Worker after this change.
+- Not yet tested with a real Unity or Godot build. Godot threaded exports are not supported, and browser storage (saved progress) is unavailable inside the sandbox.

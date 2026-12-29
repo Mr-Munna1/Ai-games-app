@@ -11,6 +11,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test": "node --test workers/test/workers.test.mjs",
+    "worker:process": "node workers/process-uploads.mjs",
     "worker:validate": "node workers/validate-game-build.mjs",
     "worker:publish-runtime": "node workers/publish-runtime-build.mjs"
   },

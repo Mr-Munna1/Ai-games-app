@@ -59,9 +59,20 @@ function contentType(path) {
   })[extension] ?? "application/octet-stream";
 }
 
+// Unity WebGL can ship pre-compressed build files (Build/game.wasm.br, game.data.gz).
+// Only these names get Content-Encoding, so games that unpack their own .gz assets keep working.
+export function describeFile(path) {
+  const match = /^(.+\.(?:js|wasm|data|symbols\.json))\.(br|gz)$/i.exec(path);
+  if (!match) return { type: contentType(path), encoding: null };
+  return { type: contentType(match[1]), encoding: match[2].toLowerCase() === "br" ? "br" : "gzip" };
+}
+
 function headersFor(path, platformOrigin) {
   return {
-    "Content-Type": contentType(path),
+    "Content-Type": describeFile(path).type,
+    // The sandboxed iframe has an opaque ("null") origin, so fetch/XHR of the game's own
+    // files is cross-origin. Access is still gated by the signed token in the URL.
+    "Access-Control-Allow-Origin": "*",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
     "Cache-Control": "private, no-store",
@@ -69,12 +80,13 @@ function headersFor(path, platformOrigin) {
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     "Content-Security-Policy": [
       "default-src 'self' data: blob:",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
+      "worker-src 'self' blob:",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
       "media-src 'self' data: blob:",
       "font-src 'self' data:",
-      "connect-src 'self'",
+      "connect-src 'self' data: blob:",
       "object-src 'none'",
       "base-uri 'none'",
       "form-action 'none'",
@@ -128,11 +140,18 @@ export default {
 
     const headers = new Headers(headersFor(filePath, platformOrigin));
     object.writeHttpMetadata(headers);
-    headers.set("Content-Type", contentType(filePath));
+    const { type, encoding } = describeFile(filePath);
+    headers.set("Content-Type", type);
+    if (encoding) headers.set("Content-Encoding", encoding);
+    else headers.delete("Content-Encoding");
     headers.set("X-Content-Type-Options", "nosniff");
     headers.set("Referrer-Policy", "no-referrer");
     headers.set("Cache-Control", "private, no-store");
     headers.set("Cross-Origin-Resource-Policy", "cross-origin");
-    return new Response(request.method === "HEAD" ? null : object.body, { headers });
+    // "manual" tells Cloudflare the body is already compressed and must not be encoded again.
+    return new Response(request.method === "HEAD" ? null : object.body, {
+      headers,
+      ...(encoding ? { encodeBody: "manual" } : {}),
+    });
   },
 };
