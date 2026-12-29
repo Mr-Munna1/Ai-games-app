@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { runQueueOnce } from "./lib/upload-queue.mjs";
 
 const POLL_MS = 15_000;
-const BATCH = 10;
+const BATCH = 10;\nconst MAX_JOB_ATTEMPTS = 3;
 const REQUIRED = [
   "NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY",
   "R2_ACCOUNT_ID", "R2_BUCKET_NAME", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY",
