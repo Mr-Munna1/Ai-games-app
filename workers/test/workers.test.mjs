@@ -269,3 +269,39 @@ test("failed runtime object uploads remain registered for cleanup", async () => 
   }), /R2 upload failed/);
   assert.deepEqual(uploaded, ["game/build/assets.js"]);
 });
+
+test("queue retries a failed worker on a later polling pass", async () => {
+  const calls = [];
+  let attempt = 0;
+  const attempted = new Set();
+  const jobs = {
+    findUploaded: async () => ["retry-me"],
+    findUndeployed: async () => [],
+    runWorker: async (script, id) => {
+      calls.push(`${script}:${id}`);
+      attempt += 1;
+      return attempt === 1 ? 1 : 0;
+    },
+    attempted,
+  };
+  assert.equal(await runQueueOnce(jobs), 1);
+  assert.equal(attempted.has("validate-game-build.mjs:retry-me"), false);
+  assert.equal(await runQueueOnce(jobs), 1);
+  assert.equal(attempted.has("validate-game-build.mjs:retry-me"), true);
+  assert.deepEqual(calls, [
+    "validate-game-build.mjs:retry-me",
+    "validate-game-build.mjs:retry-me",
+  ]);
+});
+
+test("queue releases a job after a thrown worker error", async () => {
+  const attempted = new Set();
+  const jobs = {
+    findUploaded: async () => ["throws"],
+    findUndeployed: async () => [],
+    runWorker: async () => { throw new Error("spawn failed"); },
+    attempted,
+  };
+  await assert.rejects(runQueueOnce(jobs), /spawn failed/);
+  assert.equal(attempted.has("validate-game-build.mjs:throws"), false);
+});
