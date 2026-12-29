@@ -8,14 +8,15 @@ import { fileURLToPath } from "node:url";
 import { runQueueOnce } from "./lib/upload-queue.mjs";
 
 const POLL_MS = 15_000;
-const BATCH = 10;\nconst MAX_JOB_ATTEMPTS = 3;
+const BATCH = 10;
+const MAX_JOB_ATTEMPTS = 3;
 const REQUIRED = [
   "NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY",
   "R2_ACCOUNT_ID", "R2_BUCKET_NAME", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY",
 ];
 
 function writeEvent(event, stream = process.stdout) {
-  stream.write(JSON.stringify({ timestamp: new Date().toISOString(), ...event }) + "\\n");
+  stream.write(JSON.stringify({ timestamp: new Date().toISOString(), ...event }) + "\n");
 }
 
 function runWorker(script, gameId) {
@@ -44,6 +45,9 @@ async function main() {
       .in("status", ["VALIDATED", "PUBLISHED"]).is("runtime_ready_at", null).is("runtime_error", null)),
     runWorker,
     attempted: new Set(),
+    retryAttempts: new Map(),
+    deadLetter: new Set(),
+    maxAttempts: MAX_JOB_ATTEMPTS,
     log: (event) => {
       if (event.status === "failed") failedJobs += 1;
       writeEvent(event);
@@ -60,12 +64,17 @@ async function main() {
         type: "upload_queue_pass_completed",
         jobsRun,
         failedJobs: failedJobs - failuresBeforePass,
+        deadLetterJobs: jobs.deadLetter.size,
         durationMs: Math.max(0, Date.now() - passStartedAt),
       });
-      // In one-shot mode a failed job must produce a failing process exit code.
-      if (once && failedJobs > failuresBeforePass) throw new Error("One or more upload jobs failed; inspect structured worker events.");
+      if (once && failedJobs > failuresBeforePass) {
+        throw new Error("One or more upload jobs failed; inspect structured worker events.");
+      }
     } catch (error) {
-      writeEvent({ type: "upload_queue_pass_failed", error: error instanceof Error ? error.message : "Queue pass failed" }, process.stderr);
+      writeEvent({
+        type: "upload_queue_pass_failed",
+        error: error instanceof Error ? error.message : "Queue pass failed",
+      }, process.stderr);
       if (once) throw error;
     }
     if (once) return;
@@ -74,6 +83,9 @@ async function main() {
 }
 
 main().catch((error) => {
-  writeEvent({ type: "upload_processor_stopped", error: error instanceof Error ? error.message : "Queue worker failed." }, process.stderr);
+  writeEvent({
+    type: "upload_processor_stopped",
+    error: error instanceof Error ? error.message : "Queue worker failed.",
+  }, process.stderr);
   process.exitCode = 1;
 });
