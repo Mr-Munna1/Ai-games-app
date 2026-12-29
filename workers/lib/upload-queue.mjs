@@ -7,9 +7,18 @@ export async function runQueueOnce({ findUploaded, findUndeployed, runWorker, at
       const key = `${script}:${id}`;
       if (attempted.has(key)) continue;
       attempted.add(key);
-      const code = await runWorker(script, id);
-      ran += 1;
-      log({ script, gameId: id, code });
+      try {
+        const code = await runWorker(script, id);
+        ran += 1;
+        log({ script, gameId: id, code });
+        // A failed worker may have hit a transient infrastructure error.
+        // Let the next polling pass retry it; successful jobs leave the queue
+        // because their database state changes.
+        if (code !== 0) attempted.delete(key);
+      } catch (error) {
+        attempted.delete(key);
+        throw error;
+      }
     }
   }
   return ran;
