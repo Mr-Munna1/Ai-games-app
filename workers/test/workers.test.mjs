@@ -173,3 +173,65 @@ test("runtime rejects invalid percent-encoding in asset paths", async () => {
   });
   assert.equal(response.status, 400);
 });
+
+
+async function tokenWithClaims(claims) {
+  const payload = Buffer.from(JSON.stringify(claims)).toString("base64url");
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
+  return `${payload}.${Buffer.from(signature).toString("base64url")}`;
+}
+
+test("runtime rejects correctly signed but expired preview tokens", async () => {
+  const expired = await tokenWithClaims({
+    aud: "game-preview", gameId, buildSha256: "a".repeat(64), exp: Math.floor(Date.now() / 1000) - 1,
+  });
+  const response = await runtime.fetch(new Request(`https://games.example/preview/${expired}/${gameId}/index.html`), {
+    GAME_RUNTIME_SIGNING_SECRET: secret,
+    PLATFORM_ORIGIN: "https://platform.example",
+    RUNTIME_BUILDS: { get: async () => { throw new Error("storage must not be read"); } },
+  });
+  assert.equal(response.status, 403);
+});
+
+test("runtime rejects preview tokens that expire beyond the allowed window", async () => {
+  const tooFarAhead = await tokenWithClaims({
+    aud: "game-preview", gameId, buildSha256: "a".repeat(64), exp: Math.floor(Date.now() / 1000) + 601,
+  });
+  const response = await runtime.fetch(new Request(`https://games.example/preview/${tooFarAhead}/${gameId}/index.html`), {
+    GAME_RUNTIME_SIGNING_SECRET: secret,
+    PLATFORM_ORIGIN: "https://platform.example",
+    RUNTIME_BUILDS: { get: async () => { throw new Error("storage must not be read"); } },
+  });
+  assert.equal(response.status, 403);
+});
+
+test("runtime rejects signed tokens with invalid audience or build hash claims", async () => {
+  const base = { gameId, exp: Math.floor(Date.now() / 1000) + 60 };
+  for (const claims of [
+    { ...base, aud: "other-service", buildSha256: "a".repeat(64) },
+    { ...base, aud: "game-preview", buildSha256: "../outside" },
+    { ...base, aud: "game-preview", buildSha256: "g".repeat(64) },
+  ]) {
+    const signed = await tokenWithClaims(claims);
+    const response = await runtime.fetch(new Request(`https://games.example/preview/${signed}/${gameId}/index.html`), {
+      GAME_RUNTIME_SIGNING_SECRET: secret,
+      PLATFORM_ORIGIN: "https://platform.example",
+      RUNTIME_BUILDS: { get: async () => { throw new Error("storage must not be read"); } },
+    });
+    assert.equal(response.status, 403);
+  }
+});
+
+test("runtime rejects empty and null-byte path segments before storage lookup", async () => {
+  for (const path of ["folder//asset.js", "folder/%00asset.js"]) {
+    let storageRead = false;
+    const response = await runtime.fetch(new Request(`https://games.example/preview/${await token()}/${gameId}/${path}`), {
+      GAME_RUNTIME_SIGNING_SECRET: secret,
+      PLATFORM_ORIGIN: "https://platform.example",
+      RUNTIME_BUILDS: { get: async () => { storageRead = true; return null; } },
+    });
+    assert.equal(response.status, 400);
+    assert.equal(storageRead, false);
+  }
+});
