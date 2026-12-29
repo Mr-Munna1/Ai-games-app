@@ -129,3 +129,47 @@ test("runtime serves HEAD without returning an object body", async () => {
   assert.equal(response.status, 200);
   assert.equal(await response.text(), "");
 });
+
+
+test("runtime responses include isolation and cache safety headers", async () => {
+  const response = await get("index.html");
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+  assert.equal(response.headers.get("cross-origin-resource-policy"), "cross-origin");
+  const csp = response.headers.get("content-security-policy") || "";
+  assert.match(csp, /default-src 'self' data: blob:/);
+  assert.match(csp, /object-src 'none/);
+  assert.match(csp, /frame-ancestors https:\/\/platform\.example/);
+  assert.doesNotMatch(csp, /frame-ancestors \*/);
+});
+
+test("runtime rejects unknown routes and malformed game identifiers", async () => {
+  const env = {
+    GAME_RUNTIME_SIGNING_SECRET: secret,
+    PLATFORM_ORIGIN: "https://platform.example",
+    RUNTIME_BUILDS: { get: async () => { throw new Error("storage must not be read"); } },
+  };
+  const unknown = await runtime.fetch(new Request("https://games.example/not-preview/anything"), env);
+  assert.equal(unknown.status, 404);
+  const badId = await runtime.fetch(new Request("https://games.example/preview/token/not-a-uuid/index.html"), env);
+  assert.equal(badId.status, 404);
+});
+
+test("runtime returns 404 for missing build assets", async () => {
+  const response = await runtime.fetch(new Request(`https://games.example/preview/${await token()}/${gameId}/missing.js`), {
+    GAME_RUNTIME_SIGNING_SECRET: secret,
+    PLATFORM_ORIGIN: "https://platform.example",
+    RUNTIME_BUILDS: { get: async () => null },
+  });
+  assert.equal(response.status, 404);
+});
+
+test("runtime rejects invalid percent-encoding in asset paths", async () => {
+  const response = await runtime.fetch(new Request(`https://games.example/preview/${await token()}/${gameId}/bad%ZZname.js`), {
+    GAME_RUNTIME_SIGNING_SECRET: secret,
+    PLATFORM_ORIGIN: "https://platform.example",
+    RUNTIME_BUILDS: { get: async () => null },
+  });
+  assert.equal(response.status, 400);
+});
