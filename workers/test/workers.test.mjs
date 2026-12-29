@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import runtime, { describeFile } from "../game-runtime/index.mjs";
 import { runQueueOnce } from "../lib/upload-queue.mjs";
 import { validateArchiveEntryName } from "../lib/archive-entry.mjs";
+import { uploadObjectWithCleanupTracking } from "../lib/upload-object.mjs";
+import { Readable, PassThrough, Transform } from "node:stream";
 
 const gameId = "11111111-1111-4111-8111-111111111111";
 const secret = "test-secret";
@@ -249,4 +251,21 @@ test("archive validation and publication share the same safe path policy", () =>
   ]) {
     assert.throws(() => validateArchiveEntryName(invalid), /invalid path|absolute path|traversal/i, invalid);
   }
+});
+
+test("failed runtime object uploads remain registered for cleanup", async () => {
+  const uploaded = [];
+  const source = Readable.from(["partial-object"]);
+  const transform = new Transform({ transform(chunk, _encoding, callback) { callback(null, chunk); } });
+  const destination = new PassThrough();
+  destination.resume();
+  await assert.rejects(uploadObjectWithCleanupTracking({
+    key: "game/build/assets.js",
+    uploaded,
+    source,
+    transform,
+    destination,
+    upload: Promise.reject(new Error("R2 upload failed")),
+  }), /R2 upload failed/);
+  assert.deepEqual(uploaded, ["game/build/assets.js"]);
 });
