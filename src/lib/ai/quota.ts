@@ -1,5 +1,5 @@
 import type { createClient } from "@/lib/supabase/server";
-import { parseAiQuotaRpcResult } from "../../../../workers/lib/plan-entitlements.mjs";
+import { parseAiQuotaRpcResult } from "../../../workers/lib/plan-entitlements.mjs";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 type Quota =
