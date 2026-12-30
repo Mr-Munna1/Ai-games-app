@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough, Transform } from "node:stream";
 import { uploadObjectWithCleanupTracking } from "./lib/upload-object.mjs";
+import { updateRuntimePublicationState } from "./lib/publish-state.mjs";
 
 
 function env(name) {
@@ -146,7 +147,7 @@ async function main() {
   if (!game.build_storage_key.startsWith(game.owner_id + "/")) throw new Error("Build archive is not in its owner's storage folder.");
   if (game.file_size_bytes < 1 || game.file_size_bytes > MAX_ARCHIVE_BYTES) throw new Error("Stored archive size is outside the allowed limit.");
 
-  await supabase.from("games").update({ runtime_ready_at: null, runtime_error: null }).eq("id", gameId);
+  await updateRuntimePublicationState({ supabase, gameId, buildHash: game.build_sha256 });
   const { data: blob, error: downloadError } = await supabase.storage.from("game-builds").download(game.build_storage_key);
   if (downloadError || !blob) throw new Error("Could not download the private build archive.");
   const bytes = Buffer.from(await blob.arrayBuffer());
@@ -160,10 +161,10 @@ async function main() {
     const zipPath = join(tempDir, "build.zip");
     await writeFile(zipPath, bytes, { flag: "wx", mode: 0o600 });
     await uploadArchive(zipPath, gameId, buildHash, s3, bucket, uploaded);
-    const { error: updateError } = await supabase.from("games")
-      .update({ runtime_ready_at: new Date().toISOString(), runtime_error: null })
-      .eq("id", gameId);
-    if (updateError) throw updateError;
+    await updateRuntimePublicationState({
+      supabase, gameId, buildHash,
+      readyAt: new Date().toISOString(),
+    });
     process.stdout.write(JSON.stringify({ gameId, status: "RUNTIME_READY", uploadedFiles: uploaded.length, buildHash }) + "\n");
   } catch (processingError) {
     await Promise.all(uploaded.map((key) => s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: key })).catch(() => undefined)));
