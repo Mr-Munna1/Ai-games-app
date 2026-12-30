@@ -196,3 +196,9 @@ Authentication and database features require a separately configured Supabase pr
 - The Offline game library checks actual cached payload byte lengths as well as manifest paths and ETags, including when `content-length` is absent.
 - Added a manual recheck action for downloaded games.
 - See [Stage 59 offline cache health](docs/STAGE_59_OFFLINE_CACHE_HEALTH.md).
+
+
+### Stage 60 — Offline storage manager
+- Shows approximate per-game cached size and entry count.
+- Adds storage-usage refresh and confirmed per-game cache removal, followed by a storage estimate refresh.
+- See [Stage 60 offline storage manager](docs/STAGE_60_OFFLINE_STORAGE_MANAGER.md).
