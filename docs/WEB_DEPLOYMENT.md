@@ -7,7 +7,6 @@ The production Next.js application is deployed as a full-stack Cloudflare Worker
 Add these repository settings under Settings → Secrets and variables → Actions:
 
 ### Variables
-- `CLOUDFLARE_ACCOUNT_ID`: Cloudflare account ID.
 - `NEXT_PUBLIC_SUPABASE_URL`: Supabase project URL (when the live project is ready).
 - `AI_PROVIDER_URL`: server-side AI provider endpoint (when configured).
 - `APP_URL`: deployed HTTPS website URL used by the Android shell.
@@ -18,7 +17,7 @@ Add these repository settings under Settings → Secrets and variables → Actio
 - `SUPABASE_SERVICE_ROLE_KEY`: server-only Supabase service-role key; never expose it in client code.
 - `AI_PROVIDER_API_KEY`: server-only AI provider key.
 
-Only Cloudflare account ID and API token are required to deploy the web Worker. Supabase and AI values may be added when those services are configured. Do not commit secrets.
+The Cloudflare account ID is already declared in `wrangler.jsonc`, so a separate `CLOUDFLARE_ACCOUNT_ID` repository variable is not needed. Only the Cloudflare API token is required to deploy the web Worker. Supabase and AI values may be added when those services are configured. Do not commit secrets or paste tokens into chat.
 
 ## Android integration
 
