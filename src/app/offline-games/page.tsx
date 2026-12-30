@@ -36,7 +36,7 @@ async function verifyCompleteBuild(game: SavedGame) {
   let hasEntry = false;
   for (const file of files) {
     if (!file || typeof file.path !== "string" || !file.path || file.path.startsWith("/") ||
-      file.path.split("/").some((part) => !part || part === "." || part === ".." || part.includes("\\\\")) ||
+      file.path.split("/").some((part) => !part || part === "." || part === ".." || part.includes("\\")) ||
       !Number.isSafeInteger(file.size) || file.size < 0 || typeof file.etag !== "string" || !file.etag || paths.has(file.path)) return false;
     paths.add(file.path);
     if (file.path === "index.html") hasEntry = true;
