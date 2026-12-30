@@ -22,7 +22,7 @@ export async function runQueueOnce({
         const exhausted = !succeeded && attempt >= maxAttempts;
         if (succeeded) {
           retryAttempts.delete(key);
-          attempted.delete(key);
+          attempted.add(key);
         }
         else if (exhausted) deadLetter.add(key);
         else attempted.delete(key);
