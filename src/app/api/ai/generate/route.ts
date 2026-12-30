@@ -1,3 +1,4 @@
+import { resolveAiChatCompletionsEndpoint, readChatCompletionContent } from "../../../../../workers/lib/ai-provider.mjs";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { consumeAiRequest, modelForPlan } from "@/lib/ai/quota";
@@ -53,11 +54,8 @@ export async function POST(request: Request) {
   if (!baseUrl || !apiKey || !model) return fail("AI Studio is not configured yet. Add the server-side AI provider settings.", 503);
 
   let endpoint: URL;
-  try {
-    endpoint = new URL(baseUrl);
-    endpoint.pathname = endpoint.pathname.replace(/\/$/, "") + "/chat/completions";
-    if (endpoint.protocol !== "https:" && endpoint.hostname !== "localhost") throw new Error("HTTPS required");
-  } catch { return fail("AI provider endpoint must be a valid HTTPS URL.", 503); }
+  try { endpoint = resolveAiChatCompletionsEndpoint(baseUrl); }
+  catch { return fail("AI provider endpoint must be a valid HTTPS URL.", 503); }
 
   const systemPrompt = [
     "You generate a small, complete, self-contained browser game for a beginner creator.",
@@ -97,8 +95,8 @@ export async function POST(request: Request) {
 
   let providerData: { choices?: Array<{ message?: { content?: string } }> };
   try { providerData = await providerResponse.json() as typeof providerData; } catch { return fail("The AI provider returned an unreadable response.", 502); }
-  const content = providerData.choices?.[0]?.message?.content;
-  if (!content || content.length > MAX_OUTPUT_LENGTH + 5000) return fail("The AI response was empty or too large. Try a smaller game idea.", 502);
+  const content = readChatCompletionContent(providerData, MAX_OUTPUT_LENGTH + 5000);
+  if (!content) return fail("The AI response was empty or too large. Try a smaller game idea.", 502);
 
   let game: GeneratedGame | null = null;
   try { game = validateGame(extractJson(content)); } catch { game = null; }
