@@ -175,3 +175,9 @@ Authentication and database features require a separately configured Supabase pr
 - The Offline game library checks every manifest-listed asset and its ETag before enabling Play.
 - Missing or mismatched files are marked unavailable and must be downloaded again online.
 - See [Stage 55 offline cache integrity](docs/STAGE_55_OFFLINE_CACHE_INTEGRITY.md).
+
+### Stage 56 — Android storage reliability and recovery
+- Game downloads request persistent browser storage where supported and check the reported available quota before starting.
+- The Offline game library displays approximate storage usage and persistence status.
+- Persistent storage is best-effort; Android WebView and real-device restart/offline QA remain required.
+- See [Stage 56 Android storage reliability](docs/STAGE_56_ANDROID_STORAGE_RELIABILITY.md).
