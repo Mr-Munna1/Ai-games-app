@@ -142,8 +142,8 @@ async function main() {
       validated_at: permanentValidationFailure ? new Date().toISOString() : null,
     }).eq("id", gameId).eq("status", "PROCESSING");
     if (updateError) throw updateError;
-    process.stderr.write(JSON.stringify({ gameId, status: "REJECTED", reason }) + "\n");
-    process.exitCode = 2;
+    process.stderr.write(JSON.stringify({ gameId, status: permanentValidationFailure ? "REJECTED" : "RETRYABLE", reason }) + "\n");
+    process.exitCode = permanentValidationFailure ? 2 : 1;
   }
 }
 
