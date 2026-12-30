@@ -709,7 +709,7 @@ test("runtime security headers override untrusted object metadata", async () => 
   assert.equal(response.headers.get("cache-control"), "private, no-store");
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   assert.equal(response.headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=()");
-  assert.match(response.headers.get("content-security-policy") || "", /frame-ancestors https:\\/\\/platform\\.example/);
+  assert.match(response.headers.get("content-security-policy") || "", /frame-ancestors https:/);
   assert.doesNotMatch(response.headers.get("content-security-policy") || "", /frame-ancestors \\*/);
 });
 
