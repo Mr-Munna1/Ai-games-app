@@ -19,3 +19,12 @@ The deployed runtime needs an R2 binding that supports `list` as well as `get`. 
 ## Verification
 
 Run `npm test` and the full GitHub Actions workflow. A passing worker test does not by itself prove a production R2 deployment or offline launch on Android.
+
+## Launch preflight integration
+
+- The launch API now returns the signed manifest URL alongside the preview URL, game ID, and immutable build SHA-256.
+- The public player fetches the manifest with `no-store` before opening the iframe.
+- The client rejects mismatched game/build IDs, truncated or empty manifests, duplicate/unsafe paths, invalid sizes, and builds without `index.html`.
+- The player displays the verified file count and total declared bytes after preflight.
+
+This is a manifest integrity/preflight check only. It does **not** download game assets, persist them on the device, resume downloads, or provide offline launch. Those require a same-origin delivery/cache design and a separate download integration stage.
