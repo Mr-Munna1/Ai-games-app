@@ -734,3 +734,63 @@ test("runtime rejects oversized asset paths before storage access", async () => 
   assert.equal(response.status, 400);
   assert.equal(storageRead, false);
 });
+
+
+import {
+  normalizeCreatorProfilePatch,
+  toPublicCreatorProfile,
+  assertGameOwner,
+  normalizePublicationTransition,
+} from "../lib/creator-publishing.mjs";
+
+test("creator profile patches allow only bounded editable public fields", () => {
+  assert.deepEqual(normalizeCreatorProfilePatch({
+    display_name: "  Pixel Maker  ", bio: "  Games for everyone ",
+    avatar_url: "https://cdn.example/avatar.png", website_url: "https://creator.example/",
+  }), {
+    display_name: "Pixel Maker", bio: "Games for everyone",
+    avatar_url: "https://cdn.example/avatar.png", website_url: "https://creator.example/",
+  });
+  assert.throws(() => normalizeCreatorProfilePatch({ role: "admin" }), /not editable/);
+  assert.throws(() => normalizeCreatorProfilePatch({ display_name: "x".repeat(61) }), /too long/);
+  assert.throws(() => normalizeCreatorProfilePatch({ website_url: "http://creator.example" }), /HTTPS/);
+  assert.throws(() => normalizeCreatorProfilePatch({ avatar_url: "https://user:pass@cdn.example/a.png" }), /credential-free/);
+});
+
+test("public creator profiles use an explicit allowlist and omit private columns", () => {
+  assert.deepEqual(toPublicCreatorProfile({
+    id: "creator-1", username: "pixelmaker", display_name: "Pixel Maker", bio: "Hello",
+    avatar_url: null, website_url: null, email: "private@example.com", is_suspended: true,
+    billing_customer_id: "private-billing-id",
+  }), {
+    id: "creator-1", username: "pixelmaker", display_name: "Pixel Maker", bio: "Hello",
+    avatar_url: null, website_url: null,
+  });
+  assert.equal(toPublicCreatorProfile({ id: "creator-1" }), null);
+});
+
+test("game ownership check rejects missing and foreign creator identities", () => {
+  const owned = { id: gameId, creator_id: "creator-1" };
+  assert.equal(assertGameOwner(owned, "creator-1"), owned);
+  assert.throws(() => assertGameOwner(owned, "creator-2"), (error) => error.code === "GAME_NOT_OWNED");
+  assert.throws(() => assertGameOwner(owned, ""), /authenticated user/);
+});
+
+test("publishing requires validated status and a SHA-256 build hash", () => {
+  assert.deepEqual(normalizePublicationTransition({
+    currentStatus: "VALIDATED", action: "publish", buildSha256: "A".repeat(64),
+  }), { status: "PUBLISHED", build_sha256: "a".repeat(64) });
+  assert.throws(() => normalizePublicationTransition({
+    currentStatus: "DRAFT", action: "publish", buildSha256: "a".repeat(64),
+  }), /validated game build/);
+  assert.throws(() => normalizePublicationTransition({
+    currentStatus: "VALIDATED", action: "publish", buildSha256: "invalid",
+  }), /SHA-256/);
+});
+
+test("unpublishing returns a published game to validated state", () => {
+  assert.deepEqual(normalizePublicationTransition({ currentStatus: "PUBLISHED", action: "unpublish" }), {
+    status: "VALIDATED",
+  });
+  assert.throws(() => normalizePublicationTransition({ currentStatus: "DRAFT", action: "unpublish" }), /published game/);
+});
