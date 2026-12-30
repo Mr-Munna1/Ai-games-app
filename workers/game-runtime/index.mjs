@@ -122,7 +122,10 @@ export default {
 
     const url = new URL(request.url);
     const parts = url.pathname.split("/");
-    if (parts.length < 5 || parts[1] !== "preview") return new Response("Not found", { status: 404 });
+    const isManifest = parts[1] === "manifest";
+    if (isManifest ? parts.length !== 4 : (parts.length < 5 || parts[1] !== "preview")) {
+      return new Response("Not found", { status: 404 });
+    }
     const token = parts[2];
     const gameId = parts[3];
     if (!/^[0-9a-f-]{36}$/i.test(gameId)) return new Response("Not found", { status: 404 });
@@ -132,7 +135,7 @@ export default {
 
     // A manifest lets clients discover every immutable asset in this exact build.
     // The same short-lived, game-scoped token protects both manifest and file requests.
-    if (parts[1] === "manifest") {
+    if (isManifest) {
       if (parts.length !== 4 || typeof env.RUNTIME_BUILDS.list !== "function") {
         return new Response("Manifest is unavailable", { status: 503 });
       }
@@ -145,7 +148,7 @@ export default {
           size: item.size,
           etag: item.etag,
         }))
-        .filter((item) => item.path && !item.path.split("/").some((part) => !part || part === "." || part === ".." || part.includes("\\\\")));
+        .filter((item) => item.path && !item.path.split("/").some((part) => !part || part === "." || part === ".." || part.includes("\\")));
       files.sort((a, b) => a.path.localeCompare(b.path));
       return Response.json({
         gameId,
