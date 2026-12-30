@@ -130,6 +130,38 @@ export default {
     const payload = await verifyToken(token, env.GAME_RUNTIME_SIGNING_SECRET, gameId);
     if (!payload) return new Response("Preview link is invalid or expired", { status: 403 });
 
+    // A manifest lets clients discover every immutable asset in this exact build.
+    // The same short-lived, game-scoped token protects both manifest and file requests.
+    if (parts[1] === "manifest") {
+      if (parts.length !== 4 || typeof env.RUNTIME_BUILDS.list !== "function") {
+        return new Response("Manifest is unavailable", { status: 503 });
+      }
+      const prefix = `${gameId}/${payload.buildSha256}/`;
+      const listing = await env.RUNTIME_BUILDS.list({ prefix, limit: 1000 });
+      const files = listing.objects
+        .filter((item) => item.key.startsWith(prefix))
+        .map((item) => ({
+          path: item.key.slice(prefix.length),
+          size: item.size,
+          etag: item.etag,
+        }))
+        .filter((item) => item.path && !item.path.split("/").some((part) => !part || part === "." || part === ".." || part.includes("\\\\")));
+      files.sort((a, b) => a.path.localeCompare(b.path));
+      return Response.json({
+        gameId,
+        buildSha256: payload.buildSha256,
+        files,
+        truncated: Boolean(listing.truncated),
+      }, {
+        headers: {
+          "Cache-Control": "private, no-store",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "no-referrer",
+          "Access-Control-Allow-Origin": "*",
+        },
+      });
+    }
+
     let filePath;
     try {
       filePath = parts.slice(4).map((part) => decodeURIComponent(part)).join("/");
