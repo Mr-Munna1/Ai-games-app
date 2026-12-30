@@ -1,17 +1,19 @@
-# GitHub Pages static preview
+# GitHub Pages interactive prototype
 
-The `site-preview/` directory is a standalone static preview for visual and responsive-layout testing.
+The `site-preview/` directory contains a standalone, responsive, clickable prototype for reviewing the AI Games Platform experience. It is published from `foundation/bootstrap` by the GitHub Pages workflow.
 
-## Included
-- Responsive landing page for mobile and desktop
-- Preview-only navigation and sample game cards
-- Creator-space concept overview
-- Clear preview-only disclosure
+## Prototype screens
+- Home dashboard with featured sample games and a prominent **Create a game** action
+- Explore library with working title/genre search and category filters
+- AI Game Studio with prompt input, genre/platform selectors, example prompts, local demo concept generation, starter-code preview, and a tiny interactive collection demo
+- Creator Space with sample projects and a visual-only upload action
+- Community with sample creator posts and local follow toggles
+- Mobile bottom navigation and desktop sidebar
 
-## Not included
-GitHub Pages does not run this platform's Next.js server. The preview does not provide authentication, Supabase sessions, API routes, AI generation, game uploads, publishing, or dynamic creator/game pages. Those features remain in the main Next.js application and require a server-capable deployment later.
+## Important limitations
+This is a front-end prototype using sample data and browser-local interactions only. The Generate action does not call an AI model; it creates a sample concept and starter-code text. No real game compilation, project persistence, account/authentication, file upload, publishing, Supabase, or live community backend is connected. These are future implementation stages in the main Next.js application.
 
 ## Deployment
-The `.github/workflows/pages-preview.yml` workflow publishes `site-preview/` from `foundation/bootstrap` when preview files change. In repository Settings → Pages, the source must be set to **GitHub Actions**. The workflow must complete successfully before the public URL is considered live.
+The workflow publishes `site-preview/` using GitHub Actions. In repository Settings → Pages, the source must be set to **GitHub Actions**. A successful workflow run and deployment job are required before the public URL is considered live.
 
 Expected project Pages URL: https://mr-munna1.github.io/Ai-games-app/
