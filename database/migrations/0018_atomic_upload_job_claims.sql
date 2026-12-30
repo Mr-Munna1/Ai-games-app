@@ -1,7 +1,8 @@
 -- Stage 40: atomic claims and expiring leases for upload jobs.
 -- Apply after migration 0017. All functions are service-role only.
 ALTER TABLE public.upload_job_retries
-  ADD COLUMN IF NOT EXISTS lease_until TIMESTAMPTZ;
+  ADD COLUMN IF NOT EXISTS lease_until TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS lease_token UUID;
 
 CREATE OR REPLACE FUNCTION public.claim_upload_jobs(
   p_batch_size INTEGER DEFAULT 10,
@@ -11,7 +12,8 @@ RETURNS TABLE (
   claimed_game_id UUID,
   claimed_job_type TEXT,
   claimed_attempt INTEGER,
-  claimed_max_attempts INTEGER
+  claimed_max_attempts INTEGER,
+  claimed_lease_token UUID
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -62,29 +64,30 @@ BEGIN
       CONTINUE;
     END IF;
 
-    INSERT INTO public.upload_job_retries AS current (
+    INSERT INTO public.upload_job_retries AS existing (
       game_id, job_type, attempt_count, max_attempts, state,
-      next_retry_at, started_at, finished_at, lease_until
+      next_retry_at, started_at, finished_at, lease_until, lease_token
     ) VALUES (
       candidate.game_id, candidate.job_type, 1, 3, 'running',
-      NULL, NOW(), NULL, NOW() + make_interval(secs => p_lease_seconds)
+      NULL, NOW(), NULL, NOW() + make_interval(secs => p_lease_seconds), gen_random_uuid()
     )
     ON CONFLICT (game_id, job_type) DO UPDATE SET
-      attempt_count = current.attempt_count + 1,
+      attempt_count = existing.attempt_count + 1,
       state = 'running',
       next_retry_at = NULL,
       started_at = NOW(),
       finished_at = NULL,
-      lease_until = NOW() + make_interval(secs => p_lease_seconds)
-    WHERE current.state <> 'dead_letter'
-      AND current.attempt_count < current.max_attempts
+      lease_until = NOW() + make_interval(secs => p_lease_seconds),
+      lease_token = gen_random_uuid()
+    WHERE existing.state <> 'dead_letter'
+      AND existing.attempt_count < existing.max_attempts
       AND (
-        current.state IN ('pending', 'retry_wait')
-        AND (current.next_retry_at IS NULL OR current.next_retry_at <= NOW())
-        OR current.state = 'running' AND (current.lease_until IS NULL OR current.lease_until <= NOW())
+        existing.state IN ('pending', 'retry_wait')
+        AND (existing.next_retry_at IS NULL OR existing.next_retry_at <= NOW())
+        OR existing.state = 'running' AND (existing.lease_until IS NULL OR existing.lease_until <= NOW())
       )
-    RETURNING current.attempt_count, current.max_attempts
-      INTO claimed_attempt, claimed_max_attempts;
+    RETURNING existing.attempt_count, existing.max_attempts, existing.lease_token
+      INTO claimed_attempt, claimed_max_attempts, claimed_lease_token;
 
     IF FOUND THEN
       claimed_game_id := candidate.game_id;
@@ -100,7 +103,8 @@ CREATE OR REPLACE FUNCTION public.finish_upload_job(
   p_job_type TEXT,
   p_state TEXT,
   p_error TEXT DEFAULT NULL,
-  p_retry_delay_seconds INTEGER DEFAULT 0
+  p_retry_delay_seconds INTEGER DEFAULT 0,
+  p_lease_token UUID DEFAULT NULL
 )
 RETURNS BOOLEAN
 LANGUAGE plpgsql
@@ -124,16 +128,18 @@ BEGIN
       next_retry_at = CASE WHEN p_state = 'retry_wait'
         THEN NOW() + make_interval(secs => p_retry_delay_seconds) ELSE NULL END,
       finished_at = CASE WHEN p_state = 'completed' THEN NOW() ELSE NULL END,
-      lease_until = NULL
+      lease_until = NULL,
+      lease_token = NULL
   WHERE game_id = p_game_id
     AND job_type = p_job_type
-    AND state = 'running';
+    AND state = 'running'
+    AND lease_token = p_lease_token;
 
   RETURN FOUND;
 END;
 $$;
 
 REVOKE ALL ON FUNCTION public.claim_upload_jobs(INTEGER, INTEGER) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.finish_upload_job(UUID, TEXT, TEXT, TEXT, INTEGER) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.finish_upload_job(UUID, TEXT, TEXT, TEXT, INTEGER, UUID) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.claim_upload_jobs(INTEGER, INTEGER) TO service_role;
 GRANT EXECUTE ON FUNCTION public.finish_upload_job(UUID, TEXT, TEXT, TEXT, INTEGER) TO service_role;
