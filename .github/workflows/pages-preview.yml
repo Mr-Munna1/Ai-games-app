@@ -3,6 +3,7 @@ name: GitHub Pages Preview
 on:
   push:
     branches:
+      - main
       - foundation/bootstrap
     paths:
       - "site-preview/**"
