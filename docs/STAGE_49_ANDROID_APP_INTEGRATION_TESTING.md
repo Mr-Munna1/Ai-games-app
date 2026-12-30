@@ -10,7 +10,7 @@
 ## Changes
 - Added shared APP_URL validation and TypeScript declarations.
 - Hardened Capacitor configuration against cleartext and mixed-content loading.
-- Updated the Android workflow to use `npm ci`, run the worker regression suite, validate APP_URL, synchronize the generated Android project, verify that the debug APK exists, and upload it as a workflow artifact.
+- Updated the Android workflow to use `npm install` (the repository currently has no committed lockfile), run the worker regression suite, validate APP_URL, synchronize the generated Android project, verify that the debug APK exists, and upload it as a workflow artifact.
 - Reworked the offline fallback screen for small screens and added a retry action.
 - Expanded Android workflow triggers to include mobile configuration and regression tests.
 
