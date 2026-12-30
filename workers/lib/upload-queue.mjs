@@ -83,6 +83,7 @@ export async function runClaimedJobs({
       state,
       error: error ?? (succeeded ? null : `Worker exited with code ${exitCode}`),
       retryDelaySeconds: delaySeconds,
+      leaseToken: job.claimed_lease_token,
     });
     log({
       type: "upload_job_finished",
