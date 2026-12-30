@@ -1,3 +1,4 @@
+import { resolveAiChatCompletionsEndpoint, readChatCompletionContent } from "../../../../../workers/lib/ai-provider.mjs";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { consumeAiRequest, modelForPlan } from "@/lib/ai/quota";
@@ -39,11 +40,8 @@ export async function POST(request: Request) {
   if (!baseUrl || !apiKey || !model) return fail("AI Studio provider is not configured.", 503);
 
   let endpoint: URL;
-  try {
-    endpoint = new URL(baseUrl);
-    endpoint.pathname = endpoint.pathname.replace(/\/$/, "") + "/chat/completions";
-    if (endpoint.protocol !== "https:" && endpoint.hostname !== "localhost") throw new Error("HTTPS required");
-  } catch { return fail("AI provider endpoint is invalid.", 503); }
+  try { endpoint = resolveAiChatCompletionsEndpoint(baseUrl); }
+  catch { return fail("AI provider endpoint is invalid.", 503); }
 
   const quota = await consumeAiRequest(supabase);
   if (!quota.ok) return fail(quota.message, quota.status);
@@ -71,8 +69,8 @@ export async function POST(request: Request) {
 
   let result: { choices?: Array<{ message?: { content?: string } }> };
   try { result = await providerResponse.json() as typeof result; } catch { return fail("AI provider returned unreadable output.", 502); }
-  const content = result.choices?.[0]?.message?.content;
-  if (!content || content.length > 190000) return fail("AI edit response was empty or too large.", 502);
+  const content = readChatCompletionContent(result, 190000);
+  if (!content) return fail("AI edit response was empty or too large.", 502);
 
   try {
     const cleaned = content.trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
