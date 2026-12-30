@@ -1,6 +1,9 @@
 const encoder = new TextEncoder();
 
 function decodeBase64Url(value) {
+  if (typeof value !== "string" || !/^[A-Za-z0-9_-]+$/.test(value) || value.length > 4096) {
+    throw new Error("Invalid base64url value");
+  }
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
   const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
   const binary = atob(padded);
@@ -12,8 +15,9 @@ function encodeText(bytes) {
 }
 
 async function verifyToken(token, secret, gameId) {
+  if (typeof token !== "string" || token.length > 4096) return null;
   const parts = token.split(".");
-  if (parts.length !== 2) return null;
+  if (parts.length !== 2 || parts[0].length > 2048 || parts[1].length !== 43) return null;
   let payloadBytes;
   let signature;
   try {
@@ -29,14 +33,17 @@ async function verifyToken(token, secret, gameId) {
   if (!valid) return null;
 
   try {
+    if (payloadBytes.length > 2048 || signature.length !== 32) return null;
     const payload = JSON.parse(encodeText(payloadBytes));
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
     const now = Math.floor(Date.now() / 1000);
     if (
       payload.aud !== "game-preview" ||
       payload.gameId !== gameId ||
-      typeof payload.exp !== "number" ||
+      !Number.isSafeInteger(payload.exp) ||
       payload.exp <= now ||
       payload.exp > now + 10 * 60 ||
+      typeof payload.buildSha256 !== "string" ||
       !/^[a-f0-9]{64}$/i.test(payload.buildSha256)
     ) return null;
     return payload;
@@ -130,7 +137,7 @@ export default {
       return new Response("Invalid path", { status: 400 });
     }
     const segments = filePath.split("/");
-    if (!filePath || segments.some((part) => !part || part === "." || part === ".." || part.includes("\\") || part.includes("\0"))) {
+    if (!filePath || filePath.length > 1024 || segments.some((part) => !part || part.length > 255 || part === "." || part === ".." || part.includes("\\") || part.includes("\0"))) {
       return new Response("Invalid path", { status: 400 });
     }
 
@@ -141,6 +148,10 @@ export default {
     const headers = new Headers(headersFor(filePath, platformOrigin));
     object.writeHttpMetadata(headers);
     const { type, encoding } = describeFile(filePath);
+    // Object metadata is untrusted: restore every runtime security policy after it is applied.
+    for (const [name, value] of Object.entries(headersFor(filePath, platformOrigin))) {
+      headers.set(name, value);
+    }
     headers.set("Content-Type", type);
     if (encoding) headers.set("Content-Encoding", encoding);
     else headers.delete("Content-Encoding");
