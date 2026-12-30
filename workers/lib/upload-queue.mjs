@@ -71,7 +71,8 @@ export async function runClaimedJobs({
     }
     ran += 1;
     const succeeded = !error && exitCode === 0;
-    const exhausted = !succeeded && job.claimed_attempt >= job.claimed_max_attempts;
+    const permanentFailure = !error && exitCode === 2;
+    const exhausted = !succeeded && (permanentFailure || job.claimed_attempt >= job.claimed_max_attempts);
     const state = succeeded ? "completed" : exhausted ? "dead_letter" : "retry_wait";
     const delaySeconds = state === "retry_wait"
       ? Math.min(300, 15 * (2 ** Math.max(0, job.claimed_attempt - 1)))
@@ -92,6 +93,7 @@ export async function runClaimedJobs({
       attempt: job.claimed_attempt,
       maxAttempts: job.claimed_max_attempts,
       deadLetter: exhausted,
+      permanentFailure,
       durationMs: Math.max(0, Date.now() - startedAt),
     });
   }
