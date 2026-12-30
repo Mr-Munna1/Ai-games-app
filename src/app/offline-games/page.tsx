@@ -47,6 +47,10 @@ async function verifyCompleteBuild(game: SavedGame) {
     if (cachedEtag !== expectedEtag) return false;
     const contentLength = response.headers.get("content-length");
     if (contentLength !== null && Number(contentLength) !== file.size) return false;
+    // Some Cache Storage implementations omit content-length. Verify the
+    // actual cached payload size instead of treating a missing header as proof.
+    const payload = await response.clone().arrayBuffer();
+    if (payload.byteLength !== file.size) return false;
   }
   return hasEntry;
 }
@@ -142,6 +146,18 @@ export default function OfflineGamesPage() {
         <h1 style={{ margin: "10px 0", fontSize: "clamp(32px, 7vw, 52px)", letterSpacing: "-0.06em" }}>Offline game library</h1>
         <p style={{ color: "#98a3b4", lineHeight: 1.7 }}>Games downloaded to this browser. Every listed game asset is checked against the saved build manifest before it can be opened.</p>
         {storageInfo ? <p role="status" style={{ color: "#8491a2", fontSize: 12, lineHeight: 1.6 }}>{storageInfo}</p> : null}
+        {games.length > 0 ? (
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 16 }}>
+            <button
+              type="button"
+              onClick={() => void checkAvailability(games)}
+              style={secondaryButtonStyle}
+            >
+              Recheck downloaded games
+            </button>
+            <small style={{ color: "#8491a2" }}>Checks every cached file, including its actual saved size.</small>
+          </div>
+        ) : null}
 
         {active ? (
           <section style={{ marginTop: 24 }}>
