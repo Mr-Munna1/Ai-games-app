@@ -45,3 +45,14 @@ This is a manifest integrity/preflight check only. It does **not** download game
 - The same checks apply when an asset is served from the existing Cache Storage entry, preventing a stale or partial cached response from silently being treated as a complete download.
 - ETag and size checks are consistency checks, not a substitute for a cryptographic per-file digest. The immutable build SHA-256 remains the build identity; a future manifest format can include per-file SHA-256 values for stronger client-side verification.
 - CI and real-device testing are required before treating this stage as production-verified. Cache Storage can still be evicted, and cold-start offline launch is still not implemented.
+
+## Stage 54 — offline game library and app-shell cache
+
+- Added an Offline library page that lists game builds fully downloaded on the current browser/device.
+- After a full successful download, the player saves the game ID, immutable build SHA-256, title, slug, and launch token in the device's local storage.
+- The library can launch the saved build through the same-origin asset route, and users can remove entries from the local list.
+- The service worker now caches the offline-library navigation response and Next.js static chunks after they have been visited/fetched online, allowing a later offline visit when those entries remain cached.
+- Added the library to the platform navigation.
+- This is an offline-access foundation, not a guarantee: the library page must be opened once online, the service worker must control the page, and the browser must retain the cached page, static chunks, and game assets. Browser storage can be evicted or cleared. A fresh install, first visit, or missing cached chunk still requires connectivity.
+- The launch token is short-lived, but the service worker serves already-cached game assets before attempting the network. Any missing asset after token expiry will fail offline and require a new online download.
+- Android WebView cold-start, process-restart, storage eviction, and airplane-mode behavior still need real-device testing. Do not advertise universal offline play until those tests pass.
