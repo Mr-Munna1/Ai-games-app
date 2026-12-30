@@ -37,5 +37,8 @@ jobs:
       - name: Run worker tests
         run: npm test
 
+      - name: Check release repository readiness
+        run: npm run release:check
+
       - name: Build application
         run: npm run build
