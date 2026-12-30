@@ -49,3 +49,51 @@ export async function runQueueOnce({
   }
   return ran;
 }
+
+
+// Executes jobs already atomically claimed by Supabase. Claiming increments the
+// durable attempt counter before any child process is launched.
+export async function runClaimedJobs({
+  claimedJobs, runWorker, finishJob, log = () => {},
+}) {
+  let ran = 0;
+  for (const job of claimedJobs) {
+    const script = job.claimed_job_type === "validate"
+      ? "validate-game-build.mjs"
+      : "publish-runtime-build.mjs";
+    const startedAt = Date.now();
+    let exitCode = 1;
+    let error = null;
+    try {
+      exitCode = await runWorker(script, job.claimed_game_id);
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : "Worker launch failed";
+    }
+    ran += 1;
+    const succeeded = !error && exitCode === 0;
+    const exhausted = !succeeded && job.claimed_attempt >= job.claimed_max_attempts;
+    const state = succeeded ? "completed" : exhausted ? "dead_letter" : "retry_wait";
+    const delaySeconds = state === "retry_wait"
+      ? Math.min(300, 15 * (2 ** Math.max(0, job.claimed_attempt - 1)))
+      : 0;
+    await finishJob({
+      gameId: job.claimed_game_id,
+      jobType: job.claimed_job_type,
+      state,
+      error: error ?? (succeeded ? null : `Worker exited with code ${exitCode}`),
+      retryDelaySeconds: delaySeconds,
+    });
+    log({
+      type: "upload_job_finished",
+      gameId: job.claimed_game_id,
+      jobType: job.claimed_job_type,
+      status: succeeded ? "succeeded" : "failed",
+      exitCode,
+      attempt: job.claimed_attempt,
+      maxAttempts: job.claimed_max_attempts,
+      deadLetter: exhausted,
+      durationMs: Math.max(0, Date.now() - startedAt),
+    });
+  }
+  return ran;
+}
