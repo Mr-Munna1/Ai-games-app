@@ -95,9 +95,13 @@ async function main() {
   const { data: game, error: readError } = await supabase.from("games")
     .select("id, owner_id, status, build_storage_key, file_size_bytes").eq("id", gameId).single();
   if (readError || !game) throw new Error("Game upload record was not found.");
-  if (game.status !== "UPLOADED") throw new Error(`Only UPLOADED games can be validated (current: ${game.status}).`);
-  const { data: claim, error: claimError } = await supabase.from("games").update({ status: "PROCESSING" }).eq("id", gameId).eq("status", "UPLOADED").select("id").single();
-  if (claimError || !claim) throw new Error("This upload is already being processed or its status changed.");
+  if (game.status !== "UPLOADED" && game.status !== "PROCESSING") {
+    throw new Error(`Only UPLOADED or recovered PROCESSING games can be validated (current: ${game.status}).`);
+  }
+  if (game.status === "UPLOADED") {
+    const { data: claim, error: claimError } = await supabase.from("games").update({ status: "PROCESSING" }).eq("id", gameId).eq("status", "UPLOADED").select("id").single();
+    if (claimError || !claim) throw new Error("This upload is already being processed or its status changed.");
+  }
   let permanentValidationFailure = false;
   try {
     if (!game.build_storage_key.startsWith(game.owner_id + "/")) {
