@@ -24,11 +24,12 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Verify static preview files
+      - name: Verify interactive prototype files
         run: |
           test -s site-preview/index.html
-          grep -q "PREVIEW BUILD" site-preview/index.html
-          grep -q "static preview" site-preview/index.html
+          grep -q "AI Game Studio" site-preview/index.html
+          grep -q "Create a game" site-preview/index.html
+          grep -q "exploreGames" site-preview/index.html
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload Pages artifact
