@@ -520,3 +520,27 @@
 @media(prefers-reduced-motion:reduce){
  .redesign-shell .creator-actions>a,.redesign-shell .published-game-card{transition:none}
 }
+
+
+
+/* Stage 65b — offline library inherits the platform shell and mobile navigation. */
+.redesign-shell .offline-library{max-width:1040px;margin:0 auto;color:#edf3f8}
+.redesign-shell .offline-library>p{max-width:760px;color:#9aa9ba;font-size:10px;line-height:1.8}
+.redesign-shell .offline-library>p:first-of-type{margin-top:14px}
+.redesign-shell .offline-library button{min-height:39px!important;padding:0 13px!important;border:1px solid rgba(183,244,126,.22)!important;border-radius:8px!important;background:rgba(183,244,126,.08)!important;color:#c1f48e!important;font:inherit!important;font-size:9px!important;font-weight:800!important}
+.redesign-shell .offline-library button:disabled{opacity:.45!important}
+.redesign-shell .offline-library section{margin-top:22px!important}
+.redesign-shell .offline-library section[style*="display: grid"]{display:grid!important;gap:10px!important}
+.redesign-shell .offline-library article{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px!important;border:1px solid rgba(184,202,225,.14)!important;border-radius:12px!important;background:linear-gradient(145deg,#151f2b,#0d1520)!important}
+.redesign-shell .offline-library article strong{color:#f1f5f9;font-size:13px!important}
+.redesign-shell .offline-library article small{font-size:8px!important;line-height:1.6}
+.redesign-shell .offline-library article button:first-child{background:linear-gradient(120deg,#c4f58e,#9cdd79)!important;color:#10170d!important}
+.redesign-shell .offline-library article button:disabled{background:rgba(255,255,255,.035)!important;color:#77869a!important}
+.redesign-shell .offline-library iframe{width:100%;height:min(72vh,720px);border:1px solid rgba(184,202,225,.16)!important;border-radius:12px!important;background:#0b121c}
+.redesign-shell .offline-library section[style*="border: 1px solid"]{padding:22px!important;border:1px solid rgba(184,202,225,.14)!important;border-radius:12px!important;background:linear-gradient(145deg,#151f2b,#0d1520)!important}
+@media(max-width:700px){
+ .redesign-shell .offline-library article{align-items:flex-start;flex-direction:column}
+ .redesign-shell .offline-library article>div:last-child{width:100%}
+ .redesign-shell .offline-library article>div:last-child button{flex:1}
+ .redesign-shell .offline-library iframe{height:68vh}
+}
