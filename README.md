@@ -183,3 +183,16 @@ Authentication and database features require a separately configured Supabase pr
 - The Offline game library displays approximate storage usage and persistence status.
 - Persistent storage is best-effort; Android WebView and real-device restart/offline QA remain required.
 - See [Stage 56 Android storage reliability](docs/STAGE_56_ANDROID_STORAGE_RELIABILITY.md).
+
+### Stage 57 — Game download manager
+- Added download progress, pause/cancel, bounded retry, and cache reuse on resume/retry.
+- See [Stage 57 download manager](docs/STAGE_57_DOWNLOAD_MANAGER.md).
+
+### Stage 58 — Interrupted download recovery
+- The player detects interrupted download state and offers a recovery action that requests fresh launch authorization and revalidates the build manifest.
+- See [Stage 58 download recovery](docs/STAGE_58_DOWNLOAD_RECOVERY.md).
+
+### Stage 59 — Offline cache health recheck
+- The Offline game library checks actual cached payload byte lengths as well as manifest paths and ETags, including when `content-length` is absent.
+- Added a manual recheck action for downloaded games.
+- See [Stage 59 offline cache health](docs/STAGE_59_OFFLINE_CACHE_HEALTH.md).
