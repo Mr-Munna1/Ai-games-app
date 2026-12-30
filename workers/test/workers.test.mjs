@@ -5,6 +5,7 @@ import { runQueueOnce, runClaimedJobs } from "../lib/upload-queue.mjs";
 import { runUploadPipelinePass } from "../lib/upload-pipeline.mjs";
 import { validateArchiveEntryName } from "../lib/archive-entry.mjs";
 import { uploadObjectWithCleanupTracking } from "../lib/upload-object.mjs";
+import { updateRuntimePublicationState } from "../lib/publish-state.mjs";
 import { Readable, PassThrough, Transform } from "node:stream";
 
 const gameId = "11111111-1111-4111-8111-111111111111";
@@ -601,4 +602,54 @@ test("upload pipeline rejects a stale lease when persisting completion", async (
     supabase,
     runWorker: async () => 0,
   }), /lease was no longer owned/);
+});
+
+
+test("runtime publication state update is fenced by build hash and publishable status", async () => {
+  const calls = [];
+  const supabase = {
+    from(table) {
+      assert.equal(table, "games");
+      const query = {
+        update(patch) { calls.push({ update: patch }); return query; },
+        eq(column, value) { calls.push({ eq: [column, value] }); return query; },
+        in(column, values) { calls.push({ in: [column, values] }); return query; },
+        select(columns) { calls.push({ select: columns }); return query; },
+        maybeSingle: async () => ({ data: { id: gameId }, error: null }),
+      };
+      return query;
+    },
+  };
+  const result = await updateRuntimePublicationState({
+    supabase, gameId, buildHash: "a".repeat(64), readyAt: "2026-12-30T00:00:00.000Z",
+  });
+  assert.equal(result.id, gameId);
+  assert.deepEqual(calls, [
+    { update: { runtime_ready_at: "2026-12-30T00:00:00.000Z", runtime_error: null } },
+    { eq: ["id", gameId] },
+    { eq: ["build_sha256", "a".repeat(64)] },
+    { in: ["status", ["VALIDATED", "PUBLISHED"]] },
+    { select: "id" },
+  ]);
+});
+
+test("runtime publication state update rejects a concurrent build or status change", async () => {
+  const supabase = {
+    from: () => ({
+      update() { return this; },
+      eq() { return this; },
+      in() { return this; },
+      select() { return this; },
+      maybeSingle: async () => ({ data: null, error: null }),
+    }),
+  };
+  await assert.rejects(updateRuntimePublicationState({
+    supabase, gameId, buildHash: "b".repeat(64), readyAt: "2026-12-30T00:00:00.000Z",
+  }), /build or status changed/);
+});
+
+test("runtime publication state update rejects invalid build hashes", async () => {
+  await assert.rejects(updateRuntimePublicationState({
+    supabase: {}, gameId, buildHash: "../invalid",
+  }), /valid build SHA-256/);
 });
