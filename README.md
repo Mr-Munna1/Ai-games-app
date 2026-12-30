@@ -136,3 +136,11 @@ Authentication and database features require a separately configured Supabase pr
 
 ### Stage 29 — Android shell
 - Capacitor configuration and a GitHub Actions debug APK build. See [Android build](docs/ANDROID_BUILD.md).
+
+
+### Stage 49 — Android app integration and test workflow
+- Hardened Capacitor APP_URL validation: HTTPS only, without credentials, query parameters, or fragments.
+- Android debug workflow installs dependencies, runs worker regression tests, creates and syncs the Capacitor Android platform, verifies the APK output, and uploads the debug APK artifact.
+- If the GitHub Actions repository variable APP_URL is absent, the debug shell displays the bundled offline fallback page.
+- Android native project files are generated in CI and are not committed. Debug build is not a signed Play Store release.
+- See [Stage 49 Android integration and testing](docs/STAGE_49_ANDROID_APP_INTEGRATION_TESTING.md).
