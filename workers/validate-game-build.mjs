@@ -98,9 +98,16 @@ async function main() {
   if (game.status !== "UPLOADED") throw new Error(`Only UPLOADED games can be validated (current: ${game.status}).`);
   const { data: claim, error: claimError } = await supabase.from("games").update({ status: "PROCESSING" }).eq("id", gameId).eq("status", "UPLOADED").select("id").single();
   if (claimError || !claim) throw new Error("This upload is already being processed or its status changed.");
+  let permanentValidationFailure = false;
   try {
-    if (!game.build_storage_key.startsWith(game.owner_id + "/")) throw new Error("Game storage key does not belong to its owner.");
-    if (game.file_size_bytes < 1 || game.file_size_bytes > MAX_ARCHIVE_BYTES) throw new Error("Stored archive size is outside the allowed limit.");
+    if (!game.build_storage_key.startsWith(game.owner_id + "/")) {
+      permanentValidationFailure = true;
+      throw new Error("Game storage key does not belong to its owner.");
+    }
+    if (game.file_size_bytes < 1 || game.file_size_bytes > MAX_ARCHIVE_BYTES) {
+      permanentValidationFailure = true;
+      throw new Error("Stored archive size is outside the allowed limit.");
+    }
 
     const { data: blob, error: downloadError } = await supabase.storage.from("game-builds").download(game.build_storage_key);
     if (downloadError || !blob) throw new Error("Could not download private game archive.");
@@ -112,7 +119,13 @@ async function main() {
       const archivePath = join(tempDir, "upload.zip");
       await writeFile(archivePath, bytes, { flag: "wx", mode: 0o600 });
       const sha256 = createHash("sha256").update(bytes).digest("hex");
-      const result = await inspectArchive(archivePath);
+      let result;
+      try {
+        result = await inspectArchive(archivePath);
+      } catch (archiveError) {
+        permanentValidationFailure = true;
+        throw archiveError;
+      }
       const { error } = await supabase.from("games").update({
         status: "VALIDATED", processing_error: null, validated_at: new Date().toISOString(), build_sha256: sha256,
       }).eq("id", gameId).eq("status", "PROCESSING");
@@ -124,7 +137,9 @@ async function main() {
   } catch (processingError) {
     const reason = (processingError instanceof Error ? processingError.message : "Archive validation failed.").slice(0, 240);
     const { error: updateError } = await supabase.from("games").update({
-      status: "REJECTED", processing_error: reason, validated_at: new Date().toISOString(),
+      status: permanentValidationFailure ? "REJECTED" : "UPLOADED",
+      processing_error: permanentValidationFailure ? reason : null,
+      validated_at: permanentValidationFailure ? new Date().toISOString() : null,
     }).eq("id", gameId).eq("status", "PROCESSING");
     if (updateError) throw updateError;
     process.stderr.write(JSON.stringify({ gameId, status: "REJECTED", reason }) + "\n");
