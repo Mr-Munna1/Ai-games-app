@@ -41,6 +41,7 @@ function validateManifest(value: unknown, expectedGameId: string, expectedBuild:
       !Number.isSafeInteger(file.size) ||
       file.size < 0 ||
       typeof file.etag !== "string" ||
+      !file.etag ||
       paths.has(file.path)
     ) throw new Error("The game manifest contains an invalid file entry.");
     paths.add(file.path);
@@ -130,16 +131,26 @@ export function PublicGamePlayer({ slug, title }: { slug: string; title: string 
           const file = manifest.files[index];
           const assetPath = file.path.split("/").map(encodeURIComponent).join("/");
           const assetUrl = `/api/game-assets/${encodeURIComponent(token)}/${result.gameId}/${result.buildSha256}/${assetPath}`;
+          const cacheName = `ai-games-build-${result.gameId}-${result.buildSha256}`;
+          const cacheKey = new URL(`/__game_cache/${result.gameId}/${result.buildSha256}/${assetPath}`, window.location.origin).toString();
           let lastError: unknown;
           for (let attempt = 0; attempt < 2; attempt++) {
             try {
               const assetResponse = await fetch(assetUrl, { cache: "no-store" });
               if (!assetResponse.ok) throw new Error(`A game file could not be downloaded (${assetResponse.status}).`);
-              await assetResponse.arrayBuffer();
+              const data = await assetResponse.arrayBuffer();
+              const actualEtag = (assetResponse.headers.get("etag") ?? "").replace(/^"|"$/g, "");
+              const expectedEtag = file.etag.replace(/^"|"$/g, "");
+              if (data.byteLength !== file.size || actualEtag !== expectedEtag) {
+                const cache = await caches.open(cacheName);
+                await cache.delete(cacheKey);
+                throw new Error(`A downloaded game file failed integrity checks: ${file.path}`);
+              }
               lastError = null;
               break;
             } catch (cause) {
               lastError = cause;
+              if (cause instanceof Error && cause.message.includes("failed integrity checks")) break;
             }
           }
           if (lastError) throw lastError;
