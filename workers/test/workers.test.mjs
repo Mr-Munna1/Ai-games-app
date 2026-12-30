@@ -794,3 +794,50 @@ test("unpublishing returns a published game to validated state", () => {
   });
   assert.throws(() => normalizePublicationTransition({ currentStatus: "DRAFT", action: "unpublish" }), /published game/);
 });
+
+import { discoverPublicGames, normalizeGameDiscoveryQuery, toPublicGameCard } from "../lib/game-discovery.mjs";
+
+const discoveryFixtures = [
+  { id: "g1", title: "Zeta Racer", description: "Fast racing", category: "racing", status: "PUBLISHED", visibility: "PUBLIC", published_at: "2026-12-20T10:00:00.000Z", play_count: 90, creator: { username: "maker", display_name: "Maker" }, email: "private@example.com" },
+  { id: "g2", title: "Alpha Quest", description: "Puzzle adventure", category: "puzzle", status: "PUBLISHED", visibility: "PUBLIC", published_at: "2026-12-25T10:00:00.000Z", play_count: 10 },
+  { id: "g3", title: "Hidden Draft", description: "Not public", category: "puzzle", status: "DRAFT", visibility: "PRIVATE" },
+  { id: "g4", title: "Private Racer", description: "Private", category: "racing", status: "PUBLISHED", visibility: "PRIVATE" },
+];
+
+test("discovery query normalizes filters and bounds pagination", () => {
+  assert.deepEqual(normalizeGameDiscoveryQuery({ search: "  Pixel ", category: "Puzzle", limit: 500, offset: 200000 }), {
+    search: "pixel", category: "puzzle", sort: "newest", limit: 50, offset: 100000,
+  });
+  assert.throws(() => normalizeGameDiscoveryQuery({ sort: "random" }), /unsupported game sort/);
+  assert.throws(() => normalizeGameDiscoveryQuery({ limit: 0 }), /positive integer/);
+});
+
+test("public game card serializer excludes unpublished and private games and private columns", () => {
+  assert.equal(toPublicGameCard(discoveryFixtures[2]), null);
+  assert.equal(toPublicGameCard(discoveryFixtures[3]), null);
+  const card = toPublicGameCard(discoveryFixtures[0]);
+  assert.equal(card.id, "g1");
+  assert.equal("email" in card, false);
+  assert.deepEqual(card.creator, { username: "maker", display_name: "Maker" });
+});
+
+test("game library search and category filters return only matching public games", () => {
+  const result = discoverPublicGames(discoveryFixtures, { search: "quest", category: "puzzle" });
+  assert.deepEqual(result.items.map((game) => game.id), ["g2"]);
+  assert.equal(result.page.total, 1);
+  assert.equal(result.page.has_more, false);
+});
+
+test("newest and popular sorts are deterministic", () => {
+  assert.deepEqual(discoverPublicGames(discoveryFixtures, { sort: "newest" }).items.map((game) => game.id), ["g2", "g1"]);
+  assert.deepEqual(discoverPublicGames(discoveryFixtures, { sort: "popular" }).items.map((game) => game.id), ["g1", "g2"]);
+});
+
+test("pagination reports total and has_more without exposing private games", () => {
+  const first = discoverPublicGames(discoveryFixtures, { limit: 1, offset: 0 });
+  const second = discoverPublicGames(discoveryFixtures, { limit: 1, offset: 1 });
+  assert.equal(first.page.total, 2);
+  assert.equal(first.page.has_more, true);
+  assert.equal(second.page.has_more, false);
+  assert.equal(second.items[0].id, "g1");
+});
