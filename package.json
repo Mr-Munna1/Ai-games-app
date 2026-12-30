@@ -15,7 +15,9 @@
     "worker:process": "node workers/process-uploads.mjs",
     "worker:validate": "node workers/validate-game-build.mjs",
     "worker:publish-runtime": "node workers/publish-runtime-build.mjs",
-    "release:check": "node scripts/release-readiness.mjs"
+    "release:check": "node scripts/release-readiness.mjs",
+    "deploy:cloudflare": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "preview:cloudflare": "opennextjs-cloudflare build && opennextjs-cloudflare preview"
   },
   "dependencies": {
     "@supabase/ssr": "^0.7.0",
@@ -38,6 +40,8 @@
     "eslint-config-next": "^15.5.0",
     "typescript": "^5.8.3",
     "globals": "^16.0.0",
-    "@capacitor/cli": "^7.0.0"
+    "@capacitor/cli": "^7.0.0",
+    "@opennextjs/cloudflare": "^1.16.5",
+    "wrangler": "^4.53.0"
   }
 }
