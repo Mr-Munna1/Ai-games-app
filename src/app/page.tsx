@@ -1,5 +1,17 @@
 import Link from "next/link";
 import { PlatformShell } from "@/components/platform-shell";
+import { createClient } from "@/lib/supabase/server";
+
+type FeaturedGame = {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  genre: string | null;
+  play_count: number | null;
+  creator_username: string | null;
+  creator_display_name: string | null;
+};
 
 const categories = [
   { label: "All games", icon: "✦", href: "/explore" },
@@ -9,13 +21,26 @@ const categories = [
   { label: "Strategy", icon: "♜", href: "/explore?category=strategy" },
 ];
 
-const featuredGames = [
-  { title: "Neon Drift", genre: "RACING · ARCADE", note: "Own the night. Find your line.", tone: "neon", symbol: "◈", badge: "TRENDING" },
-  { title: "Echoes of the Deep", genre: "ADVENTURE · EXPLORATION", note: "There is more beneath the surface.", tone: "ocean", symbol: "◉", badge: "EDITOR'S PICK" },
-  { title: "Tiny Kingdoms", genre: "STRATEGY · BUILDING", note: "A little world. Big decisions.", tone: "kingdom", symbol: "♜", badge: "NEW WORLD" },
-];
+export default async function Home() {
+  const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+  let games: FeaturedGame[] = [];
+  let catalogUnavailable = !configured;
 
-export default function Home() {
+  if (configured) {
+    try {
+      const supabase = await createClient();
+      const { data, error } = await supabase
+        .from("public_creator_games")
+        .select("id,slug,title,description,genre,play_count,creator_username,creator_display_name")
+        .order("play_count", { ascending: false })
+        .limit(3);
+      games = (data ?? []) as FeaturedGame[];
+      catalogUnavailable = Boolean(error);
+    } catch {
+      catalogUnavailable = true;
+    }
+  }
+
   return (
     <PlatformShell active="Overview">
       <section className="arcade-hero" aria-labelledby="arcade-title">
@@ -44,12 +69,17 @@ export default function Home() {
       </section>
 
       <section className="arcade-featured" aria-labelledby="arcade-featured-title">
-        <div className="arcade-section-heading"><div><span className="arcade-eyebrow">HANDPICKED FOR YOU</span><h2 id="arcade-featured-title">Worlds worth your time.</h2><p>Small discoveries. Big adventures.</p></div><Link href="/explore">See the full library ↗</Link></div>
-        <div className="arcade-game-grid">{featuredGames.map((game, index) => <Link className="arcade-game-card" href="/explore" key={game.title}>
-          <div className={`arcade-game-art ${game.tone}`}><span className="arcade-game-badge">{game.badge}</span><span className="arcade-game-number">0{index + 1}</span><span className="arcade-game-symbol">{game.symbol}</span><span className="arcade-game-art-caption">DISCOVER THE WORLD ↗</span></div>
-          <div className="arcade-game-info"><div><span>{game.genre}</span><h3>{game.title}</h3><p>{game.note}</p></div><b>↗</b></div>
-        </Link>)}</div>
-        <p className="arcade-demo-disclaimer">These are visual preview concepts. Published community games appear in Explore.</p>
+        <div className="arcade-section-heading"><div><span className="arcade-eyebrow">FROM THE COMMUNITY</span><h2 id="arcade-featured-title">Worlds worth your time.</h2><p>Real games published by creators on the platform.</p></div><Link href="/explore">See the full library ↗</Link></div>
+        {catalogUnavailable ? (
+          <div className="arcade-catalog-state"><span>CATALOG CONNECTION NEEDED</span><h3>Community games will appear here.</h3><p>The published game catalog is temporarily unavailable. You can still explore the platform or open AI Studio.</p><Link href="/explore">Open game library ↗</Link></div>
+        ) : games.length ? (
+          <div className="arcade-game-grid">{games.map((game, index) => <Link className="arcade-game-card" href={`/games/${game.slug}`} key={game.id}>
+            <div className={`arcade-game-art ${["neon", "ocean", "kingdom"][index % 3]}`}><span className="arcade-game-badge">{(game.play_count ?? 0) > 0 ? "COMMUNITY FAVOURITE" : "NEW RELEASE"}</span><span className="arcade-game-number">0{index + 1}</span><span className="arcade-game-symbol">▶</span><span className="arcade-game-art-caption">{(game.genre || "BROWSER GAME").toUpperCase()}</span></div>
+            <div className="arcade-game-info"><div><span>{(game.genre || "GAME").toUpperCase()} · {(game.play_count ?? 0).toLocaleString("en-IN")} LAUNCHES</span><h3>{game.title}</h3><p>{game.description || (game.creator_display_name ? `Created by ${game.creator_display_name}` : "A community-made game.")}</p>{game.creator_username ? <small>by {game.creator_display_name || game.creator_username}</small> : null}</div><b>↗</b></div>
+          </Link>)}</div>
+        ) : (
+          <div className="arcade-catalog-state"><span>THE ARCADE IS OPENING</span><h3>Your next favourite game is still being made.</h3><p>When creators publish their first games, they will appear here. You can be among the first to build and share one.</p><Link href="/creator/upload">Publish a game ↗</Link></div>
+        )}
       </section>
 
       <section className="arcade-create-banner">
