@@ -161,6 +161,12 @@ export function PublicGamePlayer({ slug, title }: { slug: string; title: string 
       }
       await Promise.all(Array.from({ length: concurrency }, () => downloadWorker()));
 
+      const completedCache = await caches.open(`ai-games-build-${result.gameId}-${result.buildSha256}`);
+      const manifestCacheKey = new URL(`/__game_cache/${result.gameId}/${result.buildSha256}/.manifest.json`, window.location.origin).toString();
+      await completedCache.put(manifestCacheKey, new Response(JSON.stringify(manifest.files), {
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+      }));
+
       const cachePrefix = `ai-games-build-${result.gameId}-`;
       const activeCache = `${cachePrefix}${result.buildSha256}`;
       const cacheNames = await caches.keys();
