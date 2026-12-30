@@ -653,3 +653,35 @@ test("runtime publication state update rejects invalid build hashes", async () =
     supabase: {}, gameId, buildHash: "../invalid",
   }), /valid build SHA-256/);
 });
+
+
+import { resolveAiChatCompletionsEndpoint, readChatCompletionContent } from "../lib/ai-provider.mjs";
+
+test("AI provider endpoint appends the chat completions path safely", () => {
+  assert.equal(
+    resolveAiChatCompletionsEndpoint("https://provider.example/v1/").toString(),
+    "https://provider.example/v1/chat/completions",
+  );
+  assert.equal(
+    resolveAiChatCompletionsEndpoint("http://localhost:8080/v1").toString(),
+    "http://localhost:8080/v1/chat/completions",
+  );
+});
+
+test("AI provider endpoint rejects insecure and credential-bearing URLs", () => {
+  for (const value of [
+    "http://provider.example/v1",
+    "https://user:password@provider.example/v1",
+    "https://provider.example/v1?token=secret",
+    "https://provider.example/v1#fragment",
+    "not-a-url",
+  ]) assert.throws(() => resolveAiChatCompletionsEndpoint(value));
+});
+
+test("AI provider response parser accepts only bounded chat message content", () => {
+  assert.equal(readChatCompletionContent({ choices: [{ message: { content: "{\\"ok\\":true}" } }] }, 100), "{\\"ok\\":true}");
+  assert.equal(readChatCompletionContent({ choices: [] }, 100), null);
+  assert.equal(readChatCompletionContent({ choices: [{ message: { content: "" } }] }, 100), null);
+  assert.equal(readChatCompletionContent({ choices: [{ message: { content: "oversized" } }] }, 3), null);
+  assert.equal(readChatCompletionContent(null, 100), null);
+});
