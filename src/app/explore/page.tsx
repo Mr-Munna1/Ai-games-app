@@ -15,7 +15,8 @@ type CatalogGame = {
   creator_display_name: string | null;
 };
 
-export default async function ExplorePage() {
+export default async function ExplorePage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
+  const { category } = await searchParams;
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
   let games: CatalogGame[] = [];
   let unavailable = !configured;
@@ -39,7 +40,7 @@ export default async function ExplorePage() {
     {unavailable ? (
       <div className="empty-note">The public catalog is not connected yet. Configure Supabase and apply migrations 0001–0009 to enable community listings.</div>
     ) : games.length > 0 ? (
-      <ExploreCatalog games={games} />
+      <ExploreCatalog games={games} initialGenre={category} />
     ) : (
       <section className="catalog-empty">
         <span className="section-kicker">THE ARCADE IS OPENING</span>
