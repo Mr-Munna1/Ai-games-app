@@ -275,7 +275,7 @@ export function PublicGamePlayer({ slug, title }: { slug: string; title: string 
         <small>{downloadProgress.done} / {downloadProgress.total} files · {formatBytes(downloadProgress.bytes)} / {formatBytes(downloadProgress.totalBytes)}</small>
         <div className="download-manager-actions"><button type="button" className="profile-secondary-button" onClick={() => stopDownload("pause")}>Pause</button><button type="button" className="profile-secondary-button" onClick={() => stopDownload("cancel")}>Cancel</button></div>
       </div> : null}
-      {stopState ? <p role="status">{stopState === "paused" ? "Download paused. Resume to continue." : "Download cancelled. You can retry."}</p> : null}
+      {stopState ? <div role="status"><p>{stopState === "paused" ? "Download paused. Resume to continue." : "Download cancelled. You can retry."}</p><button type="button" className="profile-secondary-button" onClick={() => { setStopState(null); void launch(); }}>{stopState === "paused" ? "Resume download" : "Retry download"}</button></div> : null}
       {error ? <p className="publish-warning" role="alert">{error}</p> : null}
       <small>Secure download · Reuses cached files for the same build</small>
     </div> : <div className="public-player-active">
