@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SecureGameFrame } from "@/components/secure-game-frame";
 
 type BuildManifest = {
@@ -81,6 +81,20 @@ export function PublicGamePlayer({ slug, title }: { slug: string; title: string 
   const pauseRef = useRef(false);
   const cancelRef = useRef(false);
   const [stopState, setStopState] = useState<"paused" | "cancelled" | null>(null);
+  const [recoveryAvailable, setRecoveryAvailable] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("ai-games-download-task-v1");
+      if (!raw) return;
+      const task = JSON.parse(raw) as { slug?: unknown; status?: unknown };
+      if (task.slug === slug && ["downloading", "paused", "cancelled", "failed"].includes(String(task.status))) {
+        setRecoveryAvailable(true);
+      }
+    } catch {
+      localStorage.removeItem("ai-games-download-task-v1");
+    }
+  }, [slug]);
 
   function stopDownload(mode: "pause" | "cancel") {
     if (mode === "pause") pauseRef.current = true;
@@ -214,6 +228,7 @@ export function PublicGamePlayer({ slug, title }: { slug: string; title: string 
       try {
         await Promise.all(Array.from({ length: concurrency }, () => downloadWorker()));
       } catch (cause) {
+        if (!pauseRef.current && !cancelRef.current) controllerRef.current?.abort();
         const status = pauseRef.current ? "paused" : cancelRef.current ? "cancelled" : "failed";
         localStorage.setItem(taskKey, JSON.stringify({ ...task, status, updatedAt: new Date().toISOString() }));
         if (pauseRef.current || cancelRef.current) throw new Error(pauseRef.current ? "Download paused. Press Resume to continue; completed files will be reused." : "Download cancelled. Press Play game to start again; completed files will be reused.");
@@ -247,6 +262,7 @@ export function PublicGamePlayer({ slug, title }: { slug: string; title: string 
         ...savedGames.filter((game) => game.gameId !== result.gameId),
       ]));
       localStorage.removeItem(taskKey);
+      setRecoveryAvailable(false);
       setManifestSummary(`${manifest.fileCount} files · ${formatBytes(manifest.totalBytes)} saved · ${persistentStorage ? "persistent storage granted" : "browser-managed storage"}`);
       setPreviewUrl(localPreviewUrl);
     } catch (cause) {
@@ -266,8 +282,9 @@ export function PublicGamePlayer({ slug, title }: { slug: string; title: string 
       <span className="player-start-icon">▶</span>
       <h2>Ready to play?</h2>
       <p>Game files download automatically before the player opens. Completed files are saved in this browser’s persistent cache.</p>
+      {recoveryAvailable ? <p role="status" className="download-recovery-notice">An earlier download for this game was interrupted. Resume will verify the build and reuse valid cached files.</p> : null}
       <button type="button" className="auth-submit player-launch-button" onClick={launch} disabled={loading}>
-        {loading ? "Preparing game…" : "Play game ↗"}
+        {loading ? "Preparing game…" : recoveryAvailable ? "Resume download ↗" : "Play game ↗"}
       </button>
       {loading && downloadProgress.total > 0 ? <div className="game-download-progress" role="status" aria-live="polite">
         <div><strong>Downloading game</strong><span>{progressPercent}%</span></div>
