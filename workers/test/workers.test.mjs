@@ -455,3 +455,35 @@ test("atomic claimed jobs schedule retry or dead-letter based on claimed attempt
   assert.equal(finished[0].retryDelaySeconds, 15);
   assert.equal(finished[1].state, "dead_letter");
 });
+
+
+test("atomic claimed jobs dead-letter permanent validation failures immediately", async () => {
+  const finished = [];
+  await runClaimedJobs({
+    claimedJobs: [{
+      claimed_game_id: "invalid-archive",
+      claimed_job_type: "validate",
+      claimed_attempt: 1,
+      claimed_max_attempts: 3,
+    }],
+    runWorker: async () => 2,
+    finishJob: async (result) => finished.push(result),
+  });
+  assert.equal(finished[0].state, "dead_letter");
+});
+
+test("atomic claimed jobs preserve retry state when a worker exits transiently", async () => {
+  const finished = [];
+  await runClaimedJobs({
+    claimedJobs: [{
+      claimed_game_id: "temporary-download-error",
+      claimed_job_type: "validate",
+      claimed_attempt: 1,
+      claimed_max_attempts: 3,
+    }],
+    runWorker: async () => 1,
+    finishJob: async (result) => finished.push(result),
+  });
+  assert.equal(finished[0].state, "retry_wait");
+  assert.equal(finished[0].retryDelaySeconds, 15);
+});
