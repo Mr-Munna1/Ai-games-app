@@ -36,7 +36,7 @@ BEGIN
       AND (r.game_id IS NULL OR
         (r.state IN ('pending', 'retry_wait') AND
           (r.next_retry_at IS NULL OR r.next_retry_at <= NOW())) OR
-        (r.state = 'running' AND r.lease_until <= NOW()))
+        (r.state = 'running' AND (r.lease_until IS NULL OR r.lease_until <= NOW())))
       AND COALESCE(r.attempt_count, 0) < COALESCE(r.max_attempts, 3)
 
     UNION ALL
@@ -50,7 +50,7 @@ BEGIN
       AND (r.game_id IS NULL OR
         (r.state IN ('pending', 'retry_wait') AND
           (r.next_retry_at IS NULL OR r.next_retry_at <= NOW())) OR
-        (r.state = 'running' AND r.lease_until <= NOW()))
+        (r.state = 'running' AND (r.lease_until IS NULL OR r.lease_until <= NOW())))
       AND COALESCE(r.attempt_count, 0) < COALESCE(r.max_attempts, 3)
     ORDER BY created_at
     LIMIT p_batch_size
@@ -81,7 +81,7 @@ BEGIN
       AND (
         current.state IN ('pending', 'retry_wait')
         AND (current.next_retry_at IS NULL OR current.next_retry_at <= NOW())
-        OR current.state = 'running' AND current.lease_until <= NOW()
+        OR current.state = 'running' AND (current.lease_until IS NULL OR current.lease_until <= NOW())
       )
     RETURNING current.attempt_count, current.max_attempts
       INTO claimed_attempt, claimed_max_attempts;
