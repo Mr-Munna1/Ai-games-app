@@ -487,3 +487,20 @@ test("atomic claimed jobs preserve retry state when a worker exits transiently",
   assert.equal(finished[0].state, "retry_wait");
   assert.equal(finished[0].retryDelaySeconds, 15);
 });
+
+
+test("atomic job completion carries the claim lease token", async () => {
+  const finished = [];
+  await runClaimedJobs({
+    claimedJobs: [{
+      claimed_game_id: "fenced-job",
+      claimed_job_type: "publish",
+      claimed_attempt: 2,
+      claimed_max_attempts: 3,
+      claimed_lease_token: "lease-token-123",
+    }],
+    runWorker: async () => 0,
+    finishJob: async (result) => finished.push(result),
+  });
+  assert.equal(finished[0].leaseToken, "lease-token-123");
+});
