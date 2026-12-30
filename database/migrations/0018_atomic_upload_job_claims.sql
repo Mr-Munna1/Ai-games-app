@@ -32,7 +32,7 @@ BEGIN
     FROM public.games g
     LEFT JOIN public.upload_job_retries r
       ON r.game_id = g.id AND r.job_type = 'validate'
-    WHERE g.status = 'UPLOADED'
+    WHERE g.status IN ('UPLOADED', 'PROCESSING')
       AND (r.game_id IS NULL OR
         (r.state IN ('pending', 'retry_wait') AND
           (r.next_retry_at IS NULL OR r.next_retry_at <= NOW())) OR
