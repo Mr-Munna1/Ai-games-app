@@ -313,7 +313,7 @@ test("queue emits structured success and failure events with duration", async ()
   const events = [];
   let attempt = 0;
   const jobs = {
-    findUploaded: async () => ["observable"],
+    findUploaded: async () => attempt === 0 ? ["observable-success"] : ["observable-failure"],
     findUndeployed: async () => [],
     runWorker: async () => (++attempt === 1 ? 0 : 7),
     attempted: new Set(),
