@@ -20,7 +20,10 @@ export async function runQueueOnce({
         ran += 1;
         const succeeded = code === 0;
         const exhausted = !succeeded && attempt >= maxAttempts;
-        if (succeeded) retryAttempts.delete(key);
+        if (succeeded) {
+          retryAttempts.delete(key);
+          attempted.delete(key);
+        }
         else if (exhausted) deadLetter.add(key);
         else attempted.delete(key);
         const event = {
