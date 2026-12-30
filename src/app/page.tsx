@@ -83,7 +83,7 @@ export default async function Home() {
       </section>
 
       <section className="arcade-create-banner">
-        <div><span className="arcade-eyebrow">GOT AN IDEA?</span><h2>Don't just play the next big thing.<br /><em>Make it.</em></h2><p>Start with a thought. Shape it in AI Studio. Test it, improve it, and share it with the world.</p><Link href="/studio" className="arcade-button arcade-button-primary">Enter AI Studio <span>↗</span></Link></div>
+        <div><span className="arcade-eyebrow">GOT AN IDEA?</span><h2>Don&apos;t just play the next big thing.<br /><em>Make it.</em></h2><p>Start with a thought. Shape it in AI Studio. Test it, improve it, and share it with the world.</p><Link href="/studio" className="arcade-button arcade-button-primary">Enter AI Studio <span>↗</span></Link></div>
         <div className="arcade-create-art" aria-hidden="true"><span>✳</span><i /><b>IDEA → GAME</b></div>
       </section>
     </PlatformShell>
