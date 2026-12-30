@@ -152,6 +152,8 @@ export function PublicGamePlayer({ slug, title }: { slug: string; title: string 
       localStorage.setItem(taskKey, JSON.stringify(task));
       const buildCache = await caches.open(`ai-games-build-${result.gameId}-${result.buildSha256}`);
       let missingBytes = 0;
+      let cachedFiles = 0;
+      let cachedBytes = 0;
       for (const file of manifest.files) {
         const cachePath = file.path.split("/").map(encodeURIComponent).join("/");
         const cacheKey = new URL(`/__game_cache/${result.gameId}/${result.buildSha256}/${cachePath}`, window.location.origin).toString();
@@ -161,6 +163,9 @@ export function PublicGamePlayer({ slug, title }: { slug: string; title: string 
         const cachedLength = cached?.headers.get("content-length");
         if (!cached || cachedEtag !== expectedEtag || (cachedLength !== null && cachedLength !== undefined && Number(cachedLength) !== file.size)) {
           missingBytes += file.size;
+        } else {
+          cachedFiles += 1;
+          cachedBytes += file.size;
         }
       }
 
@@ -181,10 +186,10 @@ export function PublicGamePlayer({ slug, title }: { slug: string; title: string 
           }
         }
       }
-      setDownloadProgress({ done: 0, total: manifest.fileCount, bytes: 0, totalBytes: manifest.totalBytes });
+      setDownloadProgress({ done: cachedFiles, total: manifest.fileCount, bytes: cachedBytes, totalBytes: manifest.totalBytes });
 
-      let completed = 0;
-      let downloadedBytes = 0;
+      let completed = cachedFiles;
+      let downloadedBytes = cachedBytes;
       let cursor = 0;
       const concurrency = Math.min(3, manifest.files.length);
       async function downloadWorker() {
@@ -210,6 +215,8 @@ export function PublicGamePlayer({ slug, title }: { slug: string; title: string 
                 await cache.delete(cacheKey);
                 throw new Error(`A downloaded game file failed integrity checks: ${file.path}`);
               }
+              const verifiedCache = await caches.open(cacheName);
+              await verifiedCache.put(cacheKey, new Response(data, { headers: assetResponse.headers }));
               lastError = null;
               break;
             } catch (cause) {
