@@ -1,0 +1,114 @@
+/* Stage 62 — premium responsive platform visual system */
+:root{
+  --ui-bg:#080b12;--ui-panel:#101722;--ui-panel-raised:#151f2c;
+  --ui-line:rgba(181,198,220,.12);--ui-muted:#94a2b5;
+  --ui-accent:#b7f47e;--ui-accent-ink:#10170d;
+}
+.redesign-shell{min-height:100svh;background:radial-gradient(ellipse at 74% 0%,rgba(87,91,151,.13),transparent 34%),#080b12}
+.redesign-shell .sidebar{position:sticky;top:0;height:100svh;min-height:100svh;width:264px;flex-basis:264px;padding:25px 17px 18px;background:rgba(10,15,24,.96);border-right:1px solid rgba(184,202,225,.1);backdrop-filter:blur(18px)}
+.redesign-shell .platform-brand{gap:12px;padding:0 9px 26px;letter-spacing:0}
+.redesign-shell .brand-symbol{position:relative;width:39px;height:39px;border-radius:13px;background:linear-gradient(145deg,#c5fa91,#7bcf9c);color:#10170d;box-shadow:0 7px 25px rgba(151,232,127,.15);font-size:21px}
+.redesign-shell .brand-symbol i{position:absolute;right:6px;bottom:6px;width:6px;height:6px;border-radius:50%;background:#6d65b6;border:1px solid #101722}
+.redesign-shell .brand-wordmark{display:grid;gap:4px;font-size:13px;letter-spacing:.12em}
+.redesign-shell .brand-light{font-size:7px;letter-spacing:.16em;color:#78869a}
+.redesign-shell .sidebar-caption{margin:0 10px 24px;padding:11px 12px;border:1px solid rgba(183,244,126,.13);border-radius:8px;background:linear-gradient(100deg,rgba(183,244,126,.07),rgba(113,100,183,.07));color:#a9b7c8;font-size:8px;font-weight:800;letter-spacing:.17em}
+.redesign-shell .side-nav{gap:23px}
+.redesign-shell .sidebar-label{padding:0 12px 9px;color:#68778b;font-size:8px;letter-spacing:.18em}
+.redesign-shell .side-link{min-height:44px;padding:0 12px;border:1px solid transparent;border-radius:9px;color:#9aa8ba;font-size:11px;gap:12px}
+.redesign-shell .side-link:hover{background:rgba(255,255,255,.045);color:#f4f7fb}
+.redesign-shell .side-link.active{border-color:rgba(183,244,126,.13);background:linear-gradient(100deg,rgba(183,244,126,.11),rgba(183,244,126,.025));color:#f5f8fa;box-shadow:inset 3px 0 #b7f47e}
+.redesign-shell .side-icon{width:19px;color:#94a5b8;font-size:17px}
+.redesign-shell .side-link.active .side-icon,.redesign-shell .studio-link .side-icon{color:#b7f47e}
+.redesign-shell .new-tag{padding:4px 6px;border:1px solid rgba(183,244,126,.18);border-radius:5px;background:rgba(183,244,126,.1);font-size:7px}
+.redesign-shell .plan-card{padding:17px;border-color:rgba(183,244,126,.17);border-radius:12px;background:radial-gradient(circle at 100% 0%,rgba(117,100,184,.16),transparent 45%),linear-gradient(145deg,#17232a,#101722)}
+.redesign-shell .plan-eyebrow{font-size:7px;letter-spacing:.17em}
+.redesign-shell .plan-card strong{font-size:13px;line-height:1.4}
+.redesign-shell .plan-card p{font-size:9px;line-height:1.7}
+.redesign-shell .plan-card a{display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--ui-line);font-size:9px}
+.redesign-shell .profile-mini{padding:16px 5px 0}
+.redesign-shell .avatar,.redesign-shell .topbar-avatar{width:34px;height:34px;border:1px solid rgba(183,244,126,.17);background:linear-gradient(145deg,#34435a,#1a2532);font-weight:800}
+.redesign-shell .platform-main{min-width:0}
+.redesign-shell .topbar{position:sticky;z-index:20;top:0;height:66px;padding:0 clamp(22px,4vw,52px);background:rgba(8,11,18,.82);backdrop-filter:blur(18px);border-bottom:1px solid rgba(184,202,225,.09)}
+.redesign-shell .breadcrumb{font-size:8px;letter-spacing:.13em}
+.redesign-shell .breadcrumb-root{color:#b7f47e}
+.redesign-shell .topbar-actions{gap:14px}
+.redesign-shell .topbar-search{height:34px;min-width:210px;display:flex;align-items:center;gap:9px;padding:0 10px;border:1px solid rgba(184,202,225,.13);border-radius:8px;background:rgba(255,255,255,.025);color:#8f9db0;font-size:9px}
+.redesign-shell .topbar-search>span:first-child{font-size:17px;color:#b7f47e}
+.redesign-shell .topbar-search kbd{margin-left:auto;padding:2px 5px;border:1px solid var(--ui-line);border-radius:4px;color:#728096;font:inherit}
+.redesign-shell .topbar-utility-link{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--ui-line);border-radius:9px;color:#a9b6c7;font-size:15px}
+.redesign-shell .topbar-utility-link:hover{border-color:rgba(183,244,126,.35);color:#b7f47e}
+.redesign-shell .workspace-content{max-width:1500px;padding:clamp(24px,3.4vw,48px) clamp(20px,4vw,52px) 84px}
+.redesign-shell .arcade-hero{min-height:450px;border-radius:18px;border-color:rgba(185,203,225,.13);background:radial-gradient(ellipse at 78% 42%,rgba(129,103,196,.2),transparent 31%),radial-gradient(ellipse at 95% 85%,rgba(183,244,126,.1),transparent 30%),linear-gradient(118deg,#111b28 0%,#17242c 50%,#211d32 100%);box-shadow:0 25px 75px rgba(0,0,0,.2)}
+.redesign-shell .arcade-hero:before{opacity:.5}
+.redesign-shell .arcade-kicker,.redesign-shell .arcade-eyebrow{color:#c1f48e}
+.redesign-shell .arcade-hero h1{font-size:clamp(52px,6.3vw,78px);letter-spacing:-.078em}
+.redesign-shell .arcade-hero h1 em{color:#c4ceda}
+.redesign-shell .arcade-hero-copy>p{font-size:13px;line-height:1.85;color:#b0bdcb}
+.redesign-shell .arcade-button{min-height:48px;padding:0 19px;border-radius:8px;font-size:10px}
+.redesign-shell .arcade-button-primary{background:linear-gradient(135deg,#c4f58e,#9cdd79);box-shadow:0 8px 24px rgba(183,244,126,.13)}
+.redesign-shell .arcade-button-quiet{border-color:rgba(220,232,244,.2);background:rgba(255,255,255,.055)}
+.redesign-shell .arcade-visual-frame{border-radius:24px;box-shadow:0 28px 90px rgba(0,0,0,.32)}
+.redesign-shell .arcade-categories,.redesign-shell .arcade-featured{margin-top:43px}
+.redesign-shell .arcade-section-heading{margin-bottom:19px}
+.redesign-shell .arcade-section-heading h2{font-size:clamp(24px,3vw,32px);letter-spacing:-.06em}
+.redesign-shell .arcade-category{min-height:70px;border-radius:11px;border-color:rgba(184,202,225,.13);background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015));font-size:10px}
+.redesign-shell .arcade-category:hover{transform:translateY(-2px)}
+.redesign-shell .arcade-game-grid{gap:16px}
+.redesign-shell .arcade-game-card{border-radius:13px;border-color:rgba(184,202,225,.13);background:linear-gradient(180deg,#151f2b,#101722)}
+.redesign-shell .arcade-game-art{height:205px}
+.redesign-shell .arcade-game-info{padding:16px}
+.redesign-shell .arcade-game-info h3{font-size:15px}
+.redesign-shell .arcade-game-info p{font-size:10px}
+.redesign-shell .arcade-create-banner{border-radius:16px;border-color:rgba(183,244,126,.2);background:radial-gradient(circle at 88% 50%,rgba(117,100,184,.18),transparent 27%),linear-gradient(110deg,#172a2b,#18232e 62%,#292238)}
+.redesign-shell a:focus-visible{outline:2px solid #c2f58c;outline-offset:4px}
+@media(max-width:900px){
+ .redesign-shell .sidebar{width:220px;flex-basis:220px;padding-left:12px;padding-right:12px}
+ .redesign-shell .workspace-content{padding-left:22px;padding-right:22px}
+ .redesign-shell .arcade-hero{grid-template-columns:1.1fr .9fr;padding:30px}
+ .redesign-shell .arcade-hero h1{font-size:clamp(43px,6vw,62px)}
+ .redesign-shell .arcade-game-art{height:160px}
+}
+@media(max-width:700px){
+ .redesign-shell{display:block;padding-bottom:72px}
+ .redesign-shell .sidebar{display:none}
+ .redesign-shell .topbar{height:56px;padding:0 17px}
+ .redesign-shell .topbar-search{min-width:0;width:34px;height:34px;justify-content:center;padding:0}
+ .redesign-shell .topbar-search>span:nth-child(2),.redesign-shell .topbar-search kbd{display:none}
+ .redesign-shell .topbar-actions{gap:9px}
+ .redesign-shell .topbar-utility-link{display:none}
+ .redesign-shell .workspace-content{padding:18px 14px 30px}
+ .redesign-shell .arcade-hero{grid-template-columns:1fr;min-height:0;padding:24px 19px 15px;border-radius:15px}
+ .redesign-shell .arcade-hero h1{font-size:clamp(46px,12.5vw,64px)}
+ .redesign-shell .arcade-visual{min-height:190px}
+ .redesign-shell .arcade-visual-frame{width:190px}
+ .redesign-shell .arcade-side-note{right:0}
+ .redesign-shell .arcade-categories,.redesign-shell .arcade-featured{margin-top:31px}
+ .redesign-shell .arcade-section-heading{align-items:flex-start;flex-direction:row;gap:10px}
+ .redesign-shell .arcade-section-heading h2{font-size:23px}
+ .redesign-shell .arcade-section-heading>a{padding-top:3px;font-size:9px}
+ .redesign-shell .arcade-category-row{display:flex;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding:0 14px 8px 0}
+ .redesign-shell .arcade-category{min-width:137px;min-height:59px}
+ .redesign-shell .arcade-game-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .redesign-shell .arcade-game-card:last-child{grid-column:auto}
+ .redesign-shell .arcade-game-art,.redesign-shell .arcade-game-card:last-child .arcade-game-art{height:132px}
+ .redesign-shell .arcade-game-info{padding:11px;gap:6px}
+ .redesign-shell .arcade-game-info h3{font-size:12px}
+ .redesign-shell .arcade-game-info p{font-size:8px}
+ .redesign-shell .arcade-game-info span{font-size:6px}
+ .redesign-shell .arcade-create-banner{margin-top:29px;padding:20px 17px;border-radius:14px}
+ .redesign-shell .arcade-create-banner h2{font-size:27px}
+ .redesign-shell .arcade-create-art{width:88px;flex-basis:88px}
+ .redesign-shell .mobile-nav{position:fixed;z-index:50;left:0;right:0;bottom:0;height:68px;padding:7px 8px max(7px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);gap:3px;border-top:1px solid rgba(184,202,225,.14);background:rgba(9,13,21,.94);backdrop-filter:blur(20px)}
+ .redesign-shell .mobile-nav a{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:9px;color:#7f8da0}
+ .redesign-shell .mobile-nav a>span{font-size:19px;line-height:1}
+ .redesign-shell .mobile-nav a>small{font-size:8px;font-weight:700}
+ .redesign-shell .mobile-nav a.mobile-active{background:rgba(183,244,126,.09);color:#c1f48e}
+ .redesign-shell .mobile-nav a.mobile-active>span{filter:drop-shadow(0 0 8px rgba(183,244,126,.3))}
+}
+@media(max-width:390px){
+ .redesign-shell .arcade-section-heading{flex-direction:column}
+ .redesign-shell .arcade-game-grid{grid-template-columns:1fr}
+ .redesign-shell .arcade-game-art,.redesign-shell .arcade-game-card:last-child .arcade-game-art{height:175px}
+ .redesign-shell .arcade-create-art{display:none}
+}
+@media(prefers-reduced-motion:reduce){.redesign-shell *{scroll-behavior:auto!important;transition:none!important}}
