@@ -175,7 +175,7 @@ export default function OfflineGamesPage() {
     const detail = typeof size === "number" ? ` (${formatBytes(size)} cached)` : "";
     if (!window.confirm(`Remove "${removed.title}" from this device${detail}? This deletes its offline files.`)) return;
     try {
-      await caches.delete(cacheName(removed));
+      if ("caches" in window) await caches.delete(cacheName(removed));
       const next = games.filter((game) => game.gameId !== gameId);
       localStorage.setItem(LIBRARY_KEY, JSON.stringify(next));
       setGames(next);
