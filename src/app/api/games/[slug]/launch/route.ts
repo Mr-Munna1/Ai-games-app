@@ -45,15 +45,20 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     exp: expiresAt,
   })).toString("base64url");
   const signature = createHmac("sha256", signingSecret).update(payload).digest("base64url");
+  const signedToken = `${payload}.${signature}`;
   const previewUrl = new URL(
-    `/preview/${payload}.${signature}/${game.game_id}/index.html`,
+    `/preview/${signedToken}/${game.game_id}/index.html`,
+    runtimeOrigin,
+  ).toString();
+  const manifestUrl = new URL(
+    `/manifest/${signedToken}/${game.game_id}`,
     runtimeOrigin,
   ).toString();
 
   await supabase.rpc("record_public_game_play", { p_game_id: game.game_id });
 
   return NextResponse.json(
-    { previewUrl, expiresAt },
+    { previewUrl, manifestUrl, gameId: game.game_id, buildSha256: game.build_sha256, expiresAt },
     { headers: { "Cache-Control": "no-store", Pragma: "no-cache" } },
   );
 }
