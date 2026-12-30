@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import runtime, { describeFile } from "../game-runtime/index.mjs";
-import { runQueueOnce } from "../lib/upload-queue.mjs";
+import { runQueueOnce, runClaimedJobs } from "../lib/upload-queue.mjs";
 import { validateArchiveEntryName } from "../lib/archive-entry.mjs";
 import { uploadObjectWithCleanupTracking } from "../lib/upload-object.mjs";
 import { Readable, PassThrough, Transform } from "node:stream";
@@ -413,4 +413,45 @@ test("queue records retry-wait and dead-letter states through persistence callba
   await runQueueOnce(jobs);
   assert.deepEqual(states, ["retry_wait", "dead_letter"]);
   assert.equal(deadLetter.has("validate-game-build.mjs:retryable"), true);
+});
+
+
+test("atomic claimed jobs are completed through the durable finish callback", async () => {
+  const events = [];
+  const finished = [];
+  const jobs = [{
+    claimed_game_id: "claimed-game",
+    claimed_job_type: "validate",
+    claimed_attempt: 1,
+    claimed_max_attempts: 3,
+  }];
+  const count = await runClaimedJobs({
+    claimedJobs: jobs,
+    runWorker: async (script, id) => {
+      assert.equal(script, "validate-game-build.mjs");
+      assert.equal(id, "claimed-game");
+      return 0;
+    },
+    finishJob: async (result) => finished.push(result),
+    log: (event) => events.push(event),
+  });
+  assert.equal(count, 1);
+  assert.equal(finished[0].state, "completed");
+  assert.equal(events[0].status, "succeeded");
+});
+
+test("atomic claimed jobs schedule retry or dead-letter based on claimed attempt", async () => {
+  const finished = [];
+  const jobs = [
+    { claimed_game_id: "retry-game", claimed_job_type: "publish", claimed_attempt: 1, claimed_max_attempts: 3 },
+    { claimed_game_id: "dead-game", claimed_job_type: "validate", claimed_attempt: 3, claimed_max_attempts: 3 },
+  ];
+  await runClaimedJobs({
+    claimedJobs: jobs,
+    runWorker: async () => 7,
+    finishJob: async (result) => finished.push(result),
+  });
+  assert.equal(finished[0].state, "retry_wait");
+  assert.equal(finished[0].retryDelaySeconds, 15);
+  assert.equal(finished[1].state, "dead_letter");
 });
