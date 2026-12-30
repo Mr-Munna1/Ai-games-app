@@ -14,7 +14,8 @@
     "test": "node --test workers/test/workers.test.mjs",
     "worker:process": "node workers/process-uploads.mjs",
     "worker:validate": "node workers/validate-game-build.mjs",
-    "worker:publish-runtime": "node workers/publish-runtime-build.mjs"
+    "worker:publish-runtime": "node workers/publish-runtime-build.mjs",
+    "release:check": "node scripts/release-readiness.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.7.0",
