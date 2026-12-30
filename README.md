@@ -202,3 +202,8 @@ Authentication and database features require a separately configured Supabase pr
 - Shows approximate per-game cached size and entry count.
 - Adds storage-usage refresh and confirmed per-game cache removal, followed by a storage estimate refresh.
 - See [Stage 60 offline storage manager](docs/STAGE_60_OFFLINE_STORAGE_MANAGER.md).
+
+### Stage 61 — Offline library scan coordination
+- Prevents overlapping integrity scans from racing and publishing stale cache results.
+- Shows a disabled in-progress state while downloaded games are being rechecked.
+- See `docs/STAGE_61_OFFLINE_SCAN_COORDINATION.md`.
