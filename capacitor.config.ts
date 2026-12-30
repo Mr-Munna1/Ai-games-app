@@ -1,15 +1,20 @@
 import type { CapacitorConfig } from "@capacitor/cli";
+import { normalizeMobileAppUrl } from "./workers/lib/mobile-config.mjs";
 
-// The web app needs a server, so the Android shell loads the deployed site.
-// Set APP_URL (or the APP_URL repository variable in GitHub) to that HTTPS address.
-const appUrl = process.env.APP_URL?.trim();
-if (appUrl && !appUrl.startsWith("https://")) throw new Error("APP_URL must start with https://");
+// The platform requires a deployed HTTPS website. Without APP_URL the shell
+// intentionally opens the bundled offline fallback page.
+const appUrl = normalizeMobileAppUrl(process.env.APP_URL);
 
 const config: CapacitorConfig = {
   appId: "com.aigames.platform",
   appName: "AI Games",
   webDir: "mobile/www",
-  server: appUrl ? { url: appUrl, errorPath: "index.html" } : undefined,
+  bundledWebRuntime: false,
+  server: appUrl ? { url: appUrl, cleartext: false } : undefined,
+  android: {
+    allowMixedContent: false,
+    captureInput: true,
+  },
 };
 
 export default config;
