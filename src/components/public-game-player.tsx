@@ -118,6 +118,23 @@ export function PublicGamePlayer({ slug, title }: { slug: string; title: string 
       const manifestResponse = await fetch(manifestTarget.toString(), { cache: "no-store" });
       if (!manifestResponse.ok) throw new Error("Could not verify the game files. Please try again.");
       const manifest = validateManifest(await manifestResponse.json() as unknown, result.gameId, result.buildSha256);
+      let persistentStorage = false;
+      if (navigator.storage?.persist) {
+        try {
+          persistentStorage = await navigator.storage.persist();
+        } catch {
+          persistentStorage = false;
+        }
+      }
+      if (navigator.storage?.estimate) {
+        const estimate = await navigator.storage.estimate();
+        if (typeof estimate.quota === "number" && typeof estimate.usage === "number") {
+          const available = Math.max(0, estimate.quota - estimate.usage);
+          if (available < manifest.totalBytes) {
+            throw new Error("Not enough browser storage is available for this game. Free device storage and try again.");
+          }
+        }
+      }
       setDownloadProgress({ done: 0, total: manifest.fileCount, bytes: 0, totalBytes: manifest.totalBytes });
 
       let completed = 0;
@@ -187,7 +204,7 @@ export function PublicGamePlayer({ slug, title }: { slug: string; title: string 
         nextGame,
         ...savedGames.filter((game) => game.gameId !== result.gameId),
       ]));
-      setManifestSummary(`${manifest.fileCount} files · ${formatBytes(manifest.totalBytes)} saved on this device`);
+      setManifestSummary(`${manifest.fileCount} files · ${formatBytes(manifest.totalBytes)} saved · ${persistentStorage ? "persistent storage granted" : "browser-managed storage"}`);
       setPreviewUrl(localPreviewUrl);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "This game could not be downloaded.");
