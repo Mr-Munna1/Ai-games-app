@@ -5,7 +5,7 @@
 - Added expiring job leases to the durable retry ledger.
 - Claims are made inside a Supabase transaction and lock the game row with `FOR UPDATE SKIP LOCKED`, preventing two processors from claiming the same game simultaneously.
 - Attempt counts are incremented in the database at claim time, not independently in each worker process.
-- A worker that disappears leaves a lease; after expiry another processor can reclaim the job, subject to the durable attempt limit.
+- A worker that disappears leaves a lease; after expiry another processor can reclaim the job, subject to the durable attempt limit. Every claim receives a fresh lease token, and completion is accepted only for the current token, so an older worker cannot overwrite a newer claim.
 - Publishing jobs with a recorded runtime error remain eligible for retry after their retry delay.
 - Validation failures caused by invalid archives are marked rejected; infrastructure/download failures restore the upload to UPLOADED so the retry scheduler can try again.
 - Added tests for claimed-job completion, retry scheduling, and dead-letter behavior.
