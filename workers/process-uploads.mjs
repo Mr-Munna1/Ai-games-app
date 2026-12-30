@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { runClaimedJobs } from "./lib/upload-queue.mjs";
+import { runUploadPipelinePass } from "./lib/upload-pipeline.mjs";
 
 const POLL_MS = 15_000;
 const BATCH = 10;
@@ -37,32 +37,17 @@ async function main() {
     const passStartedAt = Date.now();
     writeEvent({ type: "upload_queue_pass_started" });
     try {
-      const { data: claimedJobs, error: claimError } = await supabase.rpc("claim_upload_jobs", {
-        p_batch_size: BATCH,
-        p_lease_seconds: LEASE_SECONDS,
-      });
-      if (claimError) throw claimError;
-      const jobsRun = await runClaimedJobs({
-        claimedJobs: claimedJobs ?? [],
+      const { claimedJobs, jobsRun } = await runUploadPipelinePass({
+        supabase,
         runWorker,
-        finishJob: async ({ gameId, jobType, state, error, retryDelaySeconds, leaseToken }) => {
-          const { data, error: finishError } = await supabase.rpc("finish_upload_job", {
-            p_game_id: gameId,
-            p_job_type: jobType,
-            p_state: state,
-            p_error: error,
-            p_retry_delay_seconds: retryDelaySeconds,
-            p_lease_token: leaseToken,
-          });
-          if (finishError) throw finishError;
-          if (data !== true) throw new Error("Upload job lease was no longer owned by this worker.");
-        },
         log: writeEvent,
+        batchSize: BATCH,
+        leaseSeconds: LEASE_SECONDS,
       });
       writeEvent({
         type: "upload_queue_pass_completed",
         jobsRun,
-        claimedJobs: (claimedJobs ?? []).length,
+        claimedJobs,
         durationMs: Math.max(0, Date.now() - passStartedAt),
       });
     } catch (error) {
