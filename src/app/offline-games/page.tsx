@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { PlatformShell } from "@/components/platform-shell";
 
 type SavedGame = {
   gameId: string;
@@ -211,8 +212,7 @@ export default function OfflineGamesPage() {
   }
 
   return (
-    <main style={{ minHeight: "100vh", padding: "28px 20px", background: "#080b12", color: "#f2f5f9", fontFamily: "Arial, sans-serif" }}>
-      <div style={{ maxWidth: 920, margin: "0 auto" }}>
+    <PlatformShell active="Offline"><div className="offline-library">
         <a href="/explore" style={{ color: "#a8f078", textDecoration: "none", fontSize: 13 }}>← Back to Explore</a>
         <p style={{ marginTop: 34, color: "#a8f078", fontSize: 10, letterSpacing: "0.18em", fontWeight: 700 }}>YOUR DEVICE</p>
         <h1 style={{ margin: "10px 0", fontSize: "clamp(32px, 7vw, 52px)", letterSpacing: "-0.06em" }}>Offline game library</h1>
@@ -288,8 +288,7 @@ export default function OfflineGamesPage() {
           </section>
         )}
         <p style={{ marginTop: 30, color: "#687586", fontSize: 11, lineHeight: 1.6 }}>Storage note: browser or operating-system cleanup can remove cached files. The library verifies every manifest-listed cached asset and its ETag before enabling Play. Browser storage can still be evicted, and a fresh install still needs an online download.</p>
-      </div>
-    </main>
+      </div></PlatformShell>
   );
 }
 
