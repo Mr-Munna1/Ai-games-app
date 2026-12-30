@@ -679,7 +679,7 @@ test("AI provider endpoint rejects insecure and credential-bearing URLs", () => 
 });
 
 test("AI provider response parser accepts only bounded chat message content", () => {
-  assert.equal(readChatCompletionContent({ choices: [{ message: { content: "{\\"ok\\":true}" } }] }, 100), "{\\"ok\\":true}");
+  assert.equal(readChatCompletionContent({ choices: [{ message: { content: '{"ok":true}' } }] }, 100), '{"ok":true}');
   assert.equal(readChatCompletionContent({ choices: [] }, 100), null);
   assert.equal(readChatCompletionContent({ choices: [{ message: { content: "" } }] }, 100), null);
   assert.equal(readChatCompletionContent({ choices: [{ message: { content: "oversized" } }] }, 3), null);
