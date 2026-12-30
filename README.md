@@ -152,3 +152,26 @@ Authentication and database features require a separately configured Supabase pr
 - Added an external production checklist covering Supabase/RLS, Cloudflare runtime, AI and paid-plan provisioning, web deployment, Android device QA, signing, and store readiness.
 - This stage does not claim production readiness; live services, payment integration, signed release artifacts, and real-device checks remain external release blockers.
 - See [Stage 50 release preparation](docs/STAGE_50_FULL_PLATFORM_QA_RELEASE_PREPARATION.md).
+
+
+### Stage 51 — Immutable game build manifest
+- Added a signed, build-scoped runtime manifest and preflight validation for game asset inventory.
+- The player checks manifest identity, safe paths, file count, sizes, and entry-point presence before download.
+
+### Stage 52 — Automatic download and persistent cache
+- Game assets download automatically before play with bounded concurrency and retry.
+- Same-build assets are reused from Cache Storage; new immutable builds use separate cache namespaces.
+
+### Stage 53 — Downloaded asset consistency checks
+- Downloaded and cached assets are checked against manifest-declared byte sizes and ETags.
+- Failed cache entries are deleted rather than treated as valid downloads.
+
+### Stage 54 — Offline game library and app-shell cache
+- Added a device-local Offline game library and cached navigation/static chunks.
+- Offline access remains dependent on the browser retaining the app shell and complete game cache.
+
+### Stage 55 — Complete offline cache verification
+- The validated manifest is stored alongside each immutable game cache.
+- The Offline game library checks every manifest-listed asset and its ETag before enabling Play.
+- Missing or mismatched files are marked unavailable and must be downloaded again online.
+- See [Stage 55 offline cache integrity](docs/STAGE_55_OFFLINE_CACHE_INTEGRITY.md).
