@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import runtime, { describeFile } from "../game-runtime/index.mjs";
 import { runQueueOnce, runClaimedJobs } from "../lib/upload-queue.mjs";
+import { runUploadPipelinePass } from "../lib/upload-pipeline.mjs";
 import { validateArchiveEntryName } from "../lib/archive-entry.mjs";
 import { uploadObjectWithCleanupTracking } from "../lib/upload-object.mjs";
 import { Readable, PassThrough, Transform } from "node:stream";
@@ -503,4 +504,101 @@ test("atomic job completion carries the claim lease token", async () => {
     finishJob: async (result) => finished.push(result),
   });
   assert.equal(finished[0].leaseToken, "lease-token-123");
+});
+
+
+test("upload pipeline integration claims, runs, and durably completes a validation job", async () => {
+  const rpcCalls = [];
+  const workerCalls = [];
+  const events = [];
+  const supabase = {
+    rpc: async (name, args) => {
+      rpcCalls.push({ name, args });
+      if (name === "claim_upload_jobs") {
+        return { data: [{
+          claimed_game_id: gameId,
+          claimed_job_type: "validate",
+          claimed_attempt: 1,
+          claimed_max_attempts: 3,
+          claimed_lease_token: "lease-success",
+        }], error: null };
+      }
+      return { data: true, error: null };
+    },
+  };
+  const result = await runUploadPipelinePass({
+    supabase,
+    runWorker: async (script, id) => {
+      workerCalls.push({ script, id });
+      return 0;
+    },
+    log: (event) => events.push(event),
+    batchSize: 4,
+    leaseSeconds: 180,
+  });
+  assert.deepEqual(result, { claimedJobs: 1, jobsRun: 1 });
+  assert.deepEqual(workerCalls, [{ script: "validate-game-build.mjs", id: gameId }]);
+  assert.equal(rpcCalls[0].name, "claim_upload_jobs");
+  assert.deepEqual(rpcCalls[0].args, { p_batch_size: 4, p_lease_seconds: 180 });
+  assert.equal(rpcCalls[1].name, "finish_upload_job");
+  assert.equal(rpcCalls[1].args.p_state, "completed");
+  assert.equal(rpcCalls[1].args.p_lease_token, "lease-success");
+  assert.equal(events[0].status, "succeeded");
+});
+
+test("upload pipeline persists retry_wait after a transient publish worker failure", async () => {
+  let finishArgs;
+  const supabase = {
+    rpc: async (name, args) => {
+      if (name === "claim_upload_jobs") {
+        return { data: [{
+          claimed_game_id: gameId,
+          claimed_job_type: "publish",
+          claimed_attempt: 2,
+          claimed_max_attempts: 3,
+          claimed_lease_token: "lease-retry",
+        }], error: null };
+      }
+      finishArgs = args;
+      return { data: true, error: null };
+    },
+  };
+  const result = await runUploadPipelinePass({
+    supabase,
+    runWorker: async () => 1,
+  });
+  assert.equal(result.jobsRun, 1);
+  assert.equal(finishArgs.p_state, "retry_wait");
+  assert.equal(finishArgs.p_retry_delay_seconds, 30);
+  assert.equal(finishArgs.p_lease_token, "lease-retry");
+});
+
+test("upload pipeline refuses to run when atomic claim RPC fails", async () => {
+  let workerStarted = false;
+  const supabase = {
+    rpc: async () => ({ data: null, error: new Error("claim RPC unavailable") }),
+  };
+  await assert.rejects(runUploadPipelinePass({
+    supabase,
+    runWorker: async () => { workerStarted = true; return 0; },
+  }), /claim RPC unavailable/);
+  assert.equal(workerStarted, false);
+});
+
+test("upload pipeline rejects a stale lease when persisting completion", async () => {
+  const supabase = {
+    rpc: async (name) => name === "claim_upload_jobs"
+      ? { data: [{
+          claimed_game_id: gameId,
+          claimed_job_type: "validate",
+          claimed_attempt: 1,
+          claimed_max_attempts: 3,
+          claimed_lease_token: "stale-lease",
+        }], error: null }
+      : { data: false, error: null },
+  };
+  await assert.rejects(runUploadPipelinePass({
+    supabase,
+    runWorker: async () => 0,
+  }), /lease was no longer owned/);
 });
