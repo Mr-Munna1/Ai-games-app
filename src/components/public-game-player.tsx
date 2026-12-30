@@ -118,6 +118,20 @@ export function PublicGamePlayer({ slug, title }: { slug: string; title: string 
       const manifestResponse = await fetch(manifestTarget.toString(), { cache: "no-store" });
       if (!manifestResponse.ok) throw new Error("Could not verify the game files. Please try again.");
       const manifest = validateManifest(await manifestResponse.json() as unknown, result.gameId, result.buildSha256);
+      const buildCache = await caches.open(`ai-games-build-${result.gameId}-${result.buildSha256}`);
+      let missingBytes = 0;
+      for (const file of manifest.files) {
+        const cachePath = file.path.split("/").map(encodeURIComponent).join("/");
+        const cacheKey = new URL(`/__game_cache/${result.gameId}/${result.buildSha256}/${cachePath}`, window.location.origin).toString();
+        const cached = await buildCache.match(cacheKey);
+        const cachedEtag = (cached?.headers.get("etag") ?? "").replace(/^\"|\"$/g, "");
+        const expectedEtag = file.etag.replace(/^\"|\"$/g, "");
+        const cachedLength = cached?.headers.get("content-length");
+        if (!cached || cachedEtag !== expectedEtag || (cachedLength !== null && cachedLength !== undefined && Number(cachedLength) !== file.size)) {
+          missingBytes += file.size;
+        }
+      }
+
       let persistentStorage = false;
       if (navigator.storage?.persist) {
         try {
@@ -130,8 +144,8 @@ export function PublicGamePlayer({ slug, title }: { slug: string; title: string 
         const estimate = await navigator.storage.estimate();
         if (typeof estimate.quota === "number" && typeof estimate.usage === "number") {
           const available = Math.max(0, estimate.quota - estimate.usage);
-          if (available < manifest.totalBytes) {
-            throw new Error("Not enough browser storage is available for this game. Free device storage and try again.");
+          if (available < missingBytes) {
+            throw new Error("Not enough browser storage is available for the remaining game files. Free device storage and try again.");
           }
         }
       }
