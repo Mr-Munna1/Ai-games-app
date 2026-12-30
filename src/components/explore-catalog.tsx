@@ -19,9 +19,13 @@ type SortMode = "recent" | "popular" | "az" | "saved";
 
 const SAVED_KEY = "gamespace.saved-games.v1";
 
-export function ExploreCatalog({ games }: { games: CatalogGame[] }) {
+export function ExploreCatalog({ games, initialGenre }: { games: CatalogGame[]; initialGenre?: string }) {
   const [query, setQuery] = useState("");
-  const [genre, setGenre] = useState("All games");
+  const [genre, setGenre] = useState(() => {
+    const requested = initialGenre?.trim().toLocaleLowerCase();
+    if (!requested) return "All games";
+    return games.find((game) => game.genre?.trim().toLocaleLowerCase() === requested)?.genre?.trim() ?? "All games";
+  });
   const [sort, setSort] = useState<SortMode>("recent");
   const [savedOnly, setSavedOnly] = useState(false);
   const [savedIds, setSavedIds] = useState<string[]>([]);
