@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type SavedGame = {
   gameId: string;
@@ -83,10 +83,17 @@ export default function OfflineGamesPage() {
   const [storageInfo, setStorageInfo] = useState("");
   const [cacheSizes, setCacheSizes] = useState<Record<string, { bytes: number; files: number }>>({});
   const [refreshingStorage, setRefreshingStorage] = useState(false);
+  const [checkingGames, setCheckingGames] = useState(false);
+  const scanInProgress = useRef(false);
 
   const checkAvailability = useCallback(async (items: SavedGame[]) => {
+    if (scanInProgress.current) return;
+    scanInProgress.current = true;
+    setCheckingGames(true);
     if (!("caches" in window)) {
       setAvailability(Object.fromEntries(items.map((game) => [game.gameId, "unsupported"])));
+      scanInProgress.current = false;
+      setCheckingGames(false);
       return;
     }
     const results: Record<string, GameAvailability> = {};
@@ -102,6 +109,8 @@ export default function OfflineGamesPage() {
     }));
     setAvailability(results);
     setCacheSizes(sizes);
+    scanInProgress.current = false;
+    setCheckingGames(false);
   }, []);
 
   useEffect(() => {
@@ -217,9 +226,10 @@ export default function OfflineGamesPage() {
             <button
               type="button"
               onClick={() => void checkAvailability(games)}
-              style={secondaryButtonStyle}
+              disabled={checkingGames}
+              style={{ ...secondaryButtonStyle, opacity: checkingGames ? 0.6 : 1 }}
             >
-              Recheck downloaded games
+              {checkingGames ? "Checking downloaded games…" : "Recheck downloaded games"}
             </button>
             <small style={{ color: "#8491a2" }}>Checks every cached file, including its actual saved size.</small>
           </div>
