@@ -167,6 +167,20 @@ export function PublicGamePlayer({ slug, title }: { slug: string; title: string 
       await Promise.all(cacheNames.filter((name) => name.startsWith(cachePrefix) && name !== activeCache).map((name) => caches.delete(name)));
 
       const localPreviewUrl = `/api/game-assets/${encodeURIComponent(token)}/${result.gameId}/${result.buildSha256}/index.html`;
+      const libraryKey = "ai-games-offline-library-v1";
+      const savedGames = JSON.parse(localStorage.getItem(libraryKey) ?? "[]") as Array<Record<string, string>>;
+      const nextGame = {
+        gameId: result.gameId,
+        buildSha256: result.buildSha256,
+        title,
+        slug,
+        token,
+        savedAt: new Date().toISOString(),
+      };
+      localStorage.setItem(libraryKey, JSON.stringify([
+        nextGame,
+        ...savedGames.filter((game) => game.gameId !== result.gameId),
+      ]));
       setManifestSummary(`${manifest.fileCount} files · ${formatBytes(manifest.totalBytes)} saved on this device`);
       setPreviewUrl(localPreviewUrl);
     } catch (cause) {
