@@ -1,90 +1,60 @@
 import Link from "next/link";
 import { PlatformShell } from "@/components/platform-shell";
 
+const categories = [
+  { label: "All games", icon: "✦", href: "/explore" },
+  { label: "Adventure", icon: "◇", href: "/explore?category=adventure" },
+  { label: "Action", icon: "↗", href: "/explore?category=action" },
+  { label: "Puzzle", icon: "▦", href: "/explore?category=puzzle" },
+  { label: "Strategy", icon: "♜", href: "/explore?category=strategy" },
+];
+
 const featuredGames = [
-  { title: "Neon Drift", genre: "Racing · Arcade", note: "Fast lines. Close corners.", tone: "neon", symbol: "↗" },
-  { title: "Echoes of the Deep", genre: "Adventure · Exploration", note: "A world beneath the surface.", tone: "ocean", symbol: "◉" },
-  { title: "Tiny Kingdoms", genre: "Strategy · Building", note: "Make a small world your own.", tone: "kingdom", symbol: "♜" },
+  { title: "Neon Drift", genre: "RACING · ARCADE", note: "Own the night. Find your line.", tone: "neon", symbol: "◈", badge: "TRENDING" },
+  { title: "Echoes of the Deep", genre: "ADVENTURE · EXPLORATION", note: "There is more beneath the surface.", tone: "ocean", symbol: "◉", badge: "EDITOR'S PICK" },
+  { title: "Tiny Kingdoms", genre: "STRATEGY · BUILDING", note: "A little world. Big decisions.", tone: "kingdom", symbol: "♜", badge: "NEW WORLD" },
 ];
 
 export default function Home() {
   return (
     <PlatformShell active="Overview">
-      <section className="home-hero" aria-labelledby="home-title">
-        <div className="home-hero-copy">
-          <span className="home-overline"><i /> THE PLAYER-CREATOR ARCADE</span>
-          <h1 id="home-title">Find a world.<br /><em>Make the next one.</em></h1>
-          <p>Explore games from independent creators, then step into the studio and turn your own idea into something playable.</p>
-          <div className="home-actions">
-            <Link className="home-primary" href="/explore">Explore the arcade <span aria-hidden="true">↗</span></Link>
-            <Link className="home-secondary" href="/studio">Create with AI <span aria-hidden="true">✳</span></Link>
+      <section className="arcade-hero" aria-labelledby="arcade-title">
+        <div className="arcade-hero-copy">
+          <span className="arcade-kicker"><i /> THE CREATOR-POWERED ARCADE</span>
+          <h1 id="arcade-title">Play beyond<br /><em>the ordinary.</em></h1>
+          <p>Discover unexpected games from independent creators. Then build a world of your own with AI-powered tools.</p>
+          <div className="arcade-hero-actions">
+            <Link href="/explore" className="arcade-button arcade-button-primary">Explore games <span>↗</span></Link>
+            <Link href="/studio" className="arcade-button arcade-button-quiet">Create a game <span>✳</span></Link>
           </div>
-          <div className="home-promise">
-            <span><b>01</b> Discover</span>
-            <span><b>02</b> Create</span>
-            <span><b>03</b> Share</span>
-          </div>
+          <div className="arcade-proof"><span><b>01</b> Find your next game</span><span><b>02</b> Make something original</span></div>
         </div>
-        <div className="home-hero-art" aria-hidden="true">
-          <div className="hero-art-orbit orbit-one" />
-          <div className="hero-art-orbit orbit-two" />
-          <div className="hero-art-orbit orbit-three" />
-          <div className="hero-art-core"><span>G</span><small>GAME SPACE</small></div>
-          <span className="hero-art-star star-one">✦</span>
-          <span className="hero-art-star star-two">✧</span>
-          <span className="hero-art-caption">PLAY / BUILD / REPEAT</span>
+        <div className="arcade-visual" aria-hidden="true">
+          <div className="arcade-visual-glow" />
+          <div className="arcade-visual-frame"><div className="arcade-visual-sun" /><div className="arcade-visual-grid" /><span>PLAY / CREATE / SHARE</span></div>
+          <span className="arcade-float arcade-float-one">✦</span><span className="arcade-float arcade-float-two">+</span>
+          <div className="arcade-side-note">YOUR NEXT<br />FAVOURITE<br />STARTS HERE.</div>
         </div>
+        <div className="arcade-hero-foot"><span>INDEPENDENT WORLDS</span><span>BUILT BY CREATORS</span><span>READY WHEN YOU ARE ↘</span></div>
       </section>
 
-      <section className="home-featured" aria-labelledby="featured-title">
-        <div className="home-section-head">
-          <div>
-            <span className="home-section-label">A GOOD PLACE TO START</span>
-            <h2 id="featured-title">Worlds worth exploring</h2>
-          </div>
-          <Link href="/explore" className="home-inline-link">See the game library <span aria-hidden="true">↗</span></Link>
-        </div>
-        <div className="home-game-grid">
-          {featuredGames.map((game, index) => (
-            <Link className="home-game-card" href="/explore" key={game.title}>
-              <div className={`home-game-art ${game.tone}`}>
-                <span className="home-game-index">0{index + 1} / FEATURED</span>
-                <span className="home-game-symbol" aria-hidden="true">{game.symbol}</span>
-                <span className="home-game-artline" />
-              </div>
-              <div className="home-game-copy">
-                <div><h3>{game.title}</h3><p>{game.note}</p></div>
-                <span className="home-game-arrow" aria-hidden="true">↗</span>
-              </div>
-              <span className="home-game-genre">{game.genre}</span>
-            </Link>
-          ))}
-        </div>
-        <p className="home-demo-note">Featured concepts are preview content. Browse the live catalogue for published community games.</p>
+      <section className="arcade-categories" aria-label="Browse game categories">
+        <div className="arcade-section-heading"><div><span className="arcade-eyebrow">PICK YOUR MOOD</span><h2>What are you in the mood for?</h2></div><Link href="/explore">Browse all ↗</Link></div>
+        <div className="arcade-category-row">{categories.map((item) => <Link href={item.href} className="arcade-category" key={item.label}><span>{item.icon}</span>{item.label}<b>↗</b></Link>)}</div>
       </section>
 
-      <section className="home-next-steps" aria-label="Ways to get started">
-        <Link href="/studio" className="home-next-card home-next-studio">
-          <span className="home-next-number">01 / CREATE</span>
-          <span className="home-next-icon" aria-hidden="true">✳</span>
-          <h2>Your idea deserves a playable world.</h2>
-          <p>Open AI Studio to start a project, work with files, and preview your game.</p>
-          <span className="home-next-link">Open AI Studio ↗</span>
-        </Link>
-        <Link href="/creator" className="home-next-card">
-          <span className="home-next-number">02 / YOUR WORK</span>
-          <span className="home-next-icon" aria-hidden="true">▧</span>
-          <h2>Keep every project moving.</h2>
-          <p>Manage uploads, drafts, previews, and published games from Creator Space.</p>
-          <span className="home-next-link">Go to Creator Space ↗</span>
-        </Link>
-        <Link href="/community" className="home-next-card">
-          <span className="home-next-number">03 / TOGETHER</span>
-          <span className="home-next-icon" aria-hidden="true">◎</span>
-          <h2>Meet the people behind the games.</h2>
-          <p>Discover creators and follow what the community is making.</p>
-          <span className="home-next-link">Visit community ↗</span>
-        </Link>
+      <section className="arcade-featured" aria-labelledby="arcade-featured-title">
+        <div className="arcade-section-heading"><div><span className="arcade-eyebrow">HANDPICKED FOR YOU</span><h2 id="arcade-featured-title">Worlds worth your time.</h2><p>Small discoveries. Big adventures.</p></div><Link href="/explore">See the full library ↗</Link></div>
+        <div className="arcade-game-grid">{featuredGames.map((game, index) => <Link className="arcade-game-card" href="/explore" key={game.title}>
+          <div className={`arcade-game-art ${game.tone}`}><span className="arcade-game-badge">{game.badge}</span><span className="arcade-game-number">0{index + 1}</span><span className="arcade-game-symbol">{game.symbol}</span><span className="arcade-game-art-caption">DISCOVER THE WORLD ↗</span></div>
+          <div className="arcade-game-info"><div><span>{game.genre}</span><h3>{game.title}</h3><p>{game.note}</p></div><b>↗</b></div>
+        </Link>)}</div>
+        <p className="arcade-demo-disclaimer">These are visual preview concepts. Published community games appear in Explore.</p>
+      </section>
+
+      <section className="arcade-create-banner">
+        <div><span className="arcade-eyebrow">GOT AN IDEA?</span><h2>Don't just play the next big thing.<br /><em>Make it.</em></h2><p>Start with a thought. Shape it in AI Studio. Test it, improve it, and share it with the world.</p><Link href="/studio" className="arcade-button arcade-button-primary">Enter AI Studio <span>↗</span></Link></div>
+        <div className="arcade-create-art" aria-hidden="true"><span>✳</span><i /><b>IDEA → GAME</b></div>
       </section>
     </PlatformShell>
   );
