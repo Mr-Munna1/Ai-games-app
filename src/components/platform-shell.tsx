@@ -6,6 +6,7 @@ const navGroups = [
     items: [
       { href: "/", label: "Overview", icon: "⌂" },
       { href: "/explore", label: "Explore games", icon: "◈" },
+      { href: "/offline-games", label: "Offline library", icon: "↓" },
     ],
   },
   {
