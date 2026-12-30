@@ -144,3 +144,11 @@ Authentication and database features require a separately configured Supabase pr
 - If the GitHub Actions repository variable APP_URL is absent, the debug shell displays the bundled offline fallback page.
 - Android native project files are generated in CI and are not committed. Debug build is not a signed Play Store release.
 - See [Stage 49 Android integration and testing](docs/STAGE_49_ANDROID_APP_INTEGRATION_TESTING.md).
+
+
+### Stage 50 — Full platform QA and release preparation
+- Added a repeatable repository release gate for required files, npm validation scripts, and database migration files 0001–0018.
+- Web CI runs the repository release gate before the production build.
+- Added an external production checklist covering Supabase/RLS, Cloudflare runtime, AI and paid-plan provisioning, web deployment, Android device QA, signing, and store readiness.
+- This stage does not claim production readiness; live services, payment integration, signed release artifacts, and real-device checks remain external release blockers.
+- See [Stage 50 release preparation](docs/STAGE_50_FULL_PLATFORM_QA_RELEASE_PREPARATION.md).
