@@ -21,7 +21,7 @@ jobs:
     name: Build debug APK
     runs-on: ubuntu-latest
     env:
-      APP_URL: ${{ vars.APP_URL }}
+      APP_URL: ${{ vars.APP_URL || 'https://ai-games-platform.aigamesplatform.workers.dev' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
