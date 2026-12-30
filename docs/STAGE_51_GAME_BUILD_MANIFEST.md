@@ -28,3 +28,12 @@ Run `npm test` and the full GitHub Actions workflow. A passing worker test does 
 - The player displays the verified file count and total declared bytes after preflight.
 
 This is a manifest integrity/preflight check only. It does **not** download game assets, persist them on the device, resume downloads, or provide offline launch. Those require a same-origin delivery/cache design and a separate download integration stage.
+
+## Stage 52 — automatic download and persistent cache
+
+- Added a same-origin asset proxy. Game HTML and its relative asset requests now use the platform origin while the isolated runtime still verifies the short-lived signed token.
+- Added a service worker that stores successful game asset responses in Cache Storage under an immutable game ID + build SHA-256 cache key.
+- The player registers the service worker, validates the signed manifest, downloads the build assets with bounded concurrency and retry, and opens the local same-origin cached route only after every listed file has been fetched successfully.
+- Download progress reports completed files and declared bytes. Replaying the same build reuses the persistent cache; a new build gets a different cache and the old cache for that game is pruned after successful download.
+- This cache is persistent browser/WebView storage and may still be evicted by the operating system or browser. It is not a guaranteed Android Filesystem archive.
+- Offline relaunch from a cold app start is not yet claimed: the platform page and a fresh launch authorization still depend on the deployed web/API being reachable. A later stage must add a durable offline game library/launch record and test real Android WebView behavior.
