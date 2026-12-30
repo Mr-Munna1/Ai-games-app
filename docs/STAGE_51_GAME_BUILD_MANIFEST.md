@@ -37,3 +37,11 @@ This is a manifest integrity/preflight check only. It does **not** download game
 - Download progress reports completed files and declared bytes. Replaying the same build reuses the persistent cache; a new build gets a different cache and the old cache for that game is pruned after successful download.
 - This cache is persistent browser/WebView storage and may still be evicted by the operating system or browser. It is not a guaranteed Android Filesystem archive.
 - Offline relaunch from a cold app start is not yet claimed: the platform page and a fresh launch authorization still depend on the deployed web/API being reachable. A later stage must add a durable offline game library/launch record and test real Android WebView behavior.
+
+## Stage 53 — downloaded asset integrity checks
+
+- Each downloaded asset is now checked against the signed manifest's declared byte size and ETag before the player is allowed to launch the game.
+- A cached entry that fails either check is deleted so a later attempt can fetch it again.
+- The same checks apply when an asset is served from the existing Cache Storage entry, preventing a stale or partial cached response from silently being treated as a complete download.
+- ETag and size checks are consistency checks, not a substitute for a cryptographic per-file digest. The immutable build SHA-256 remains the build identity; a future manifest format can include per-file SHA-256 values for stronger client-side verification.
+- CI and real-device testing are required before treating this stage as production-verified. Cache Storage can still be evicted, and cold-start offline launch is still not implemented.
