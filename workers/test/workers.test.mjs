@@ -382,3 +382,35 @@ test("queue dead-letters a worker that repeatedly throws", async () => {
   assert.equal(deadLetter.has("validate-game-build.mjs:launch-error"), true);
   assert.equal(await runQueueOnce(jobs), 0);
 });
+
+test("queue persists attempt start before launching the worker and records completion", async () => {
+  const calls = [];
+  const jobs = {
+    findUploaded: async () => ["durable-job"],
+    findUndeployed: async () => [],
+    runWorker: async () => { calls.push("worker"); return 0; },
+    attempted: new Set(),
+    onAttemptStarted: async (event) => calls.push(`started:${event.attempt}`),
+    onAttemptFinished: async (event) => calls.push(`finished:${event.state}`),
+  };
+  await runQueueOnce(jobs);
+  assert.deepEqual(calls, ["started:1", "worker", "finished:completed"]);
+});
+
+test("queue records retry-wait and dead-letter states through persistence callback", async () => {
+  const states = [];
+  const attempted = new Set();
+  const retryAttempts = new Map();
+  const deadLetter = new Set();
+  const jobs = {
+    findUploaded: async () => ["retryable"],
+    findUndeployed: async () => [],
+    runWorker: async () => 1,
+    attempted, retryAttempts, deadLetter, maxAttempts: 2,
+    onAttemptFinished: async (event) => states.push(event.state),
+  };
+  await runQueueOnce(jobs);
+  await runQueueOnce(jobs);
+  assert.deepEqual(states, ["retry_wait", "dead_letter"]);
+  assert.equal(deadLetter.has("validate-game-build.mjs:retryable"), true);
+});
