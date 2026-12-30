@@ -26,6 +26,27 @@ function cacheUrl(game: SavedGame, path: string) {
   ).toString();
 }
 
+async function measureCachedBuild(game: SavedGame) {
+  const cache = await caches.open(cacheName(game));
+  const keys = await cache.keys();
+  let bytes = 0;
+  let files = 0;
+  for (const request of keys) {
+    const response = await cache.match(request);
+    if (!response) continue;
+    const payload = await response.clone().arrayBuffer();
+    bytes += payload.byteLength;
+    files += 1;
+  }
+  return { bytes, files };
+}
+
+function formatBytes(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 async function verifyCompleteBuild(game: SavedGame) {
   const cache = await caches.open(cacheName(game));
   const manifestResponse = await cache.match(cacheUrl(game, ".manifest.json"));
@@ -60,6 +81,8 @@ export default function OfflineGamesPage() {
   const [availability, setAvailability] = useState<Record<string, GameAvailability>>({});
   const [ready, setReady] = useState(false);
   const [storageInfo, setStorageInfo] = useState("");
+  const [cacheSizes, setCacheSizes] = useState<Record<string, { bytes: number; files: number }>>({});
+  const [refreshingStorage, setRefreshingStorage] = useState(false);
 
   const checkAvailability = useCallback(async (items: SavedGame[]) => {
     if (!("caches" in window)) {
@@ -67,14 +90,18 @@ export default function OfflineGamesPage() {
       return;
     }
     const results: Record<string, GameAvailability> = {};
+    const sizes: Record<string, { bytes: number; files: number }> = {};
     await Promise.all(items.map(async (game) => {
       try {
         results[game.gameId] = await verifyCompleteBuild(game) ? "ready" : "missing";
+        sizes[game.gameId] = await measureCachedBuild(game);
       } catch {
         results[game.gameId] = "missing";
+        sizes[game.gameId] = { bytes: 0, files: 0 };
       }
     }));
     setAvailability(results);
+    setCacheSizes(sizes);
   }, []);
 
   useEffect(() => {
@@ -122,15 +149,51 @@ export default function OfflineGamesPage() {
     return () => { cancelled = true; };
   }, [checkAvailability]);
 
+  async function refreshStorageInfo() {
+    setRefreshingStorage(true);
+    try {
+      if (!navigator.storage?.estimate) {
+        setStorageInfo("Storage estimates are not available on this device.");
+        return;
+      }
+      const estimate = await navigator.storage.estimate();
+      const persisted = navigator.storage.persisted ? await navigator.storage.persisted() : false;
+      const used = typeof estimate.usage === "number" ? formatBytes(estimate.usage) : "unknown";
+      const quota = typeof estimate.quota === "number" ? formatBytes(estimate.quota) : "unknown";
+      setStorageInfo(`Storage used: ${used} of ${quota} · ${persisted ? "persistent storage granted" : "browser-managed storage"}`);
+    } catch {
+      setStorageInfo("Storage details are not available on this device.");
+    } finally {
+      setRefreshingStorage(false);
+    }
+  }
+
   async function removeGame(gameId: string) {
     const removed = games.find((game) => game.gameId === gameId);
-    const next = games.filter((game) => game.gameId !== gameId);
-    setGames(next);
-    localStorage.setItem(LIBRARY_KEY, JSON.stringify(next));
-    if (removed && "caches" in window) {
+    if (!removed) return;
+    const size = cacheSizes[gameId]?.bytes;
+    const detail = typeof size === "number" ? ` (${formatBytes(size)} cached)` : "";
+    if (!window.confirm(`Remove "${removed.title}" from this device${detail}? This deletes its offline files.`)) return;
+    try {
       await caches.delete(cacheName(removed));
+      const next = games.filter((game) => game.gameId !== gameId);
+      localStorage.setItem(LIBRARY_KEY, JSON.stringify(next));
+      setGames(next);
+      setCacheSizes((current) => {
+        const copy = { ...current };
+        delete copy[gameId];
+        return copy;
+      });
+      setAvailability((current) => {
+        const copy = { ...current };
+        delete copy[gameId];
+        return copy;
+      });
+      if (active?.gameId === gameId) setActive(null);
+      await refreshStorageInfo();
+    } catch {
+      window.alert("The game could not be removed from local storage. Please try again.");
     }
-    if (active?.gameId === gameId) setActive(null);
   }
 
   function playGame(game: SavedGame) {
@@ -146,6 +209,9 @@ export default function OfflineGamesPage() {
         <h1 style={{ margin: "10px 0", fontSize: "clamp(32px, 7vw, 52px)", letterSpacing: "-0.06em" }}>Offline game library</h1>
         <p style={{ color: "#98a3b4", lineHeight: 1.7 }}>Games downloaded to this browser. Every listed game asset is checked against the saved build manifest before it can be opened.</p>
         {storageInfo ? <p role="status" style={{ color: "#8491a2", fontSize: 12, lineHeight: 1.6 }}>{storageInfo}</p> : null}
+        <button type="button" onClick={() => void refreshStorageInfo()} disabled={refreshingStorage} style={{ ...secondaryButtonStyle, marginTop: 8 }}>
+          {refreshingStorage ? "Refreshing storage…" : "Refresh storage usage"}
+        </button>
         {games.length > 0 ? (
           <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 16 }}>
             <button
@@ -196,6 +262,11 @@ export default function OfflineGamesPage() {
                     <small style={{ display: "block", marginTop: 6, color: status === "ready" ? "#a8f078" : "#e7b86b" }}>
                       {status === "ready" ? "Available in local cache" : status === "checking" ? "Checking storage…" : status === "unsupported" ? "Local cache is not supported" : "Cached files missing — download again while online"}
                     </small>
+                    {cacheSizes[game.gameId] ? (
+                      <small style={{ display: "block", marginTop: 5, color: "#8491a2" }}>
+                        {formatBytes(cacheSizes[game.gameId].bytes)} · {cacheSizes[game.gameId].files} cached entries
+                      </small>
+                    ) : null}
                   </div>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                     <button onClick={() => playGame(game)} disabled={status !== "ready"} style={{ ...buttonStyle, opacity: status === "ready" ? 1 : 0.45, cursor: status === "ready" ? "pointer" : "not-allowed" }}>Play</button>
