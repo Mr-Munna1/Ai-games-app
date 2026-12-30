@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./publishing.css";
+import "./hallmark-ui.css";
 
 export const metadata: Metadata = {
   title: "AI Games — Create, Publish, Play",
