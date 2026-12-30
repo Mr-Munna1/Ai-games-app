@@ -142,4 +142,4 @@ $$;
 REVOKE ALL ON FUNCTION public.claim_upload_jobs(INTEGER, INTEGER) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.finish_upload_job(UUID, TEXT, TEXT, TEXT, INTEGER, UUID) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.claim_upload_jobs(INTEGER, INTEGER) TO service_role;
-GRANT EXECUTE ON FUNCTION public.finish_upload_job(UUID, TEXT, TEXT, TEXT, INTEGER) TO service_role;
+GRANT EXECUTE ON FUNCTION public.finish_upload_job(UUID, TEXT, TEXT, TEXT, INTEGER, UUID) TO service_role;
