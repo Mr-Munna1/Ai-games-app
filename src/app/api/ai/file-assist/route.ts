@@ -1,3 +1,4 @@
+import { resolveAiChatCompletionsEndpoint, readChatCompletionContent } from "../../../../../workers/lib/ai-provider.mjs";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { consumeAiRequest, modelForPlan } from "@/lib/ai/quota";
@@ -40,11 +41,8 @@ export async function POST(request: Request) {
   if (!baseUrl || !apiKey || !model) return fail("AI Studio provider is not configured.", 503);
 
   let endpoint: URL;
-  try {
-    endpoint = new URL(baseUrl);
-    endpoint.pathname = endpoint.pathname.replace(/\/$/, "") + "/chat/completions";
-    if (endpoint.protocol !== "https:" && endpoint.hostname !== "localhost") throw new Error("HTTPS required");
-  } catch { return fail("AI provider endpoint is invalid.", 503); }
+  try { endpoint = resolveAiChatCompletionsEndpoint(baseUrl); }
+  catch { return fail("AI provider endpoint is invalid.", 503); }
 
   const task = mode === "explain" ? "Explain what this file does. Identify its responsibilities, important functions or selectors, and how it may connect to other project files. Do not rewrite the file."
     : mode === "diagnose" ? "Review this file for likely bugs, runtime errors, logic issues, accessibility problems and mobile compatibility concerns. Do not claim you executed the code. Give concise actionable findings, and say when no clear issue is visible."
@@ -72,8 +70,8 @@ export async function POST(request: Request) {
     });
     if (!providerResponse.ok) return fail("AI provider could not complete this task.", 502);
     const data = await providerResponse.json() as { choices?: Array<{ message?: { content?: string } }> };
-    const raw = data.choices?.[0]?.message?.content;
-    if (!raw || raw.length > 70000) return fail("AI provider returned empty or oversized output.", 502);
+    const raw = readChatCompletionContent(data, 70000);
+    if (!raw) return fail("AI provider returned empty or oversized output.", 502);
     const parsed = JSON.parse(raw.trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "")) as Record<string, unknown>;
     if (typeof parsed.explanation !== "string" || parsed.explanation.length > 5000) return fail("AI response did not pass validation.", 502);
     if (mode === "fix") {
