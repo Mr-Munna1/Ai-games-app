@@ -17,7 +17,7 @@ export default async function ProfilePage() {
     : user?.email?.split("@")[0] ?? "Player";
 
   return (
-    <PlatformShell>
+    <PlatformShell active="Profile">
       <div className="page-heading">
         <div className="section-kicker">ACCOUNT SPACE</div>
         <h1 className="workspace-title">Your <span>profile.</span></h1>
