@@ -685,3 +685,52 @@ test("AI provider response parser accepts only bounded chat message content", ()
   assert.equal(readChatCompletionContent({ choices: [{ message: { content: "oversized" } }] }, 3), null);
   assert.equal(readChatCompletionContent(null, 100), null);
 });
+
+
+test("runtime security headers override untrusted object metadata", async () => {
+  const signed = await token();
+  const response = await runtime.fetch(new Request(`https://games.example/preview/${signed}/${gameId}/index.html`), {
+    GAME_RUNTIME_SIGNING_SECRET: secret,
+    PLATFORM_ORIGIN: "https://platform.example",
+    RUNTIME_BUILDS: {
+      get: async () => ({
+        body: "html",
+        writeHttpMetadata(headers) {
+          headers.set("content-security-policy", "default-src *; frame-ancestors *");
+          headers.set("access-control-allow-origin", "https://attacker.example");
+          headers.set("permissions-policy", "camera=*, microphone=*");
+          headers.set("cache-control", "public, max-age=31536000");
+          headers.set("x-content-type-options", "nosniff-but-not-the-policy");
+        },
+      }),
+    },
+  });
+  assert.equal(response.headers.get("access-control-allow-origin"), "*");
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(response.headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=()");
+  assert.match(response.headers.get("content-security-policy") || "", /frame-ancestors https:\\/\\/platform\\.example/);
+  assert.doesNotMatch(response.headers.get("content-security-policy") || "", /frame-ancestors \\*/);
+});
+
+test("runtime rejects oversized preview tokens before storage access", async () => {
+  let storageRead = false;
+  const response = await runtime.fetch(new Request(`https://games.example/preview/${"a".repeat(5000)}/${gameId}/index.html`), {
+    GAME_RUNTIME_SIGNING_SECRET: secret,
+    PLATFORM_ORIGIN: "https://platform.example",
+    RUNTIME_BUILDS: { get: async () => { storageRead = true; return null; } },
+  });
+  assert.equal(response.status, 403);
+  assert.equal(storageRead, false);
+});
+
+test("runtime rejects oversized asset paths before storage access", async () => {
+  let storageRead = false;
+  const response = await runtime.fetch(new Request(`https://games.example/preview/${await token()}/${gameId}/${"a".repeat(1025)}.js`), {
+    GAME_RUNTIME_SIGNING_SECRET: secret,
+    PLATFORM_ORIGIN: "https://platform.example",
+    RUNTIME_BUILDS: { get: async () => { storageRead = true; return null; } },
+  });
+  assert.equal(response.status, 400);
+  assert.equal(storageRead, false);
+});
