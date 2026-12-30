@@ -49,7 +49,7 @@ export function ExploreCatalog({ games, initialGenre }: { games: CatalogGame[]; 
     const normalizedQuery = query.trim().toLocaleLowerCase();
     const result = games.filter((game) => {
       const matchesGenre = genre === "All games" || game.genre === genre;
-      const matchesQuery = !normalizedQuery || [game.title, game.description ?? "", game.genre ?? ""]
+      const matchesQuery = !normalizedQuery || [game.title, game.description ?? "", game.genre ?? "", game.creator_display_name ?? "", game.creator_username ?? ""]
         .some((value) => value.toLocaleLowerCase().includes(normalizedQuery));
       const matchesSaved = !savedOnly || savedIds.includes(game.id);
       return matchesGenre && matchesQuery && matchesSaved;
@@ -93,16 +93,16 @@ export function ExploreCatalog({ games, initialGenre }: { games: CatalogGame[]; 
 
       <div className="catalog-toolbar">
         <div className="catalog-tabs" aria-label="Sort games">
-          <button type="button" className={sort === "recent" ? "active" : ""} onClick={() => { setSort("recent"); setSavedOnly(false); }}>Recently added</button>
-          <button type="button" className={sort === "popular" ? "active" : ""} onClick={() => { setSort("popular"); setSavedOnly(false); }}>Popular</button>
-          <button type="button" className={sort === "az" ? "active" : ""} onClick={() => { setSort("az"); setSavedOnly(false); }}>A–Z</button>
+          <button type="button" className={sort === "recent" && !savedOnly ? "active" : ""} aria-pressed={sort === "recent" && !savedOnly} onClick={() => { setSort("recent"); setSavedOnly(false); }}>Recently added</button>
+          <button type="button" className={sort === "popular" && !savedOnly ? "active" : ""} aria-pressed={sort === "popular" && !savedOnly} onClick={() => { setSort("popular"); setSavedOnly(false); }}>Popular</button>
+          <button type="button" className={sort === "az" && !savedOnly ? "active" : ""} aria-pressed={sort === "az" && !savedOnly} onClick={() => { setSort("az"); setSavedOnly(false); }}>A–Z</button>
         </div>
-        <button type="button" className={savedOnly ? "saved-filter active" : "saved-filter"} onClick={() => { setSavedOnly((value) => !value); setSort("saved"); }}>
+        <button type="button" className={savedOnly ? "saved-filter active" : "saved-filter"} aria-pressed={savedOnly} onClick={() => { setSavedOnly((value) => !value); setSort("saved"); }}>
           <span aria-hidden="true">♡</span> Saved ({savedIds.length})
         </button>
       </div>
 
-      <div className="catalog-result-line">
+      <div className="catalog-result-line" aria-live="polite" aria-atomic="true">
         <span>{filteredGames.length} {filteredGames.length === 1 ? "game" : "games"} found</span>
         {query || genre !== "All games" || savedOnly ? <button type="button" onClick={() => { setQuery(""); setGenre("All games"); setSavedOnly(false); setSort("recent"); }}>Clear filters</button> : <span>Discover community creations</span>}
       </div>
@@ -123,6 +123,7 @@ export function ExploreCatalog({ games, initialGenre }: { games: CatalogGame[]; 
                   <div className="catalog-game-copy">
                     <Link href={`/games/${game.slug}`}><h3>{game.title}</h3></Link>
                     <span>{(game.genre || "GAME").toUpperCase()} · {(game.play_count ?? 0).toLocaleString("en-IN")} LAUNCHES</span>
+                    <p className="catalog-game-description">{game.description || "A community-created game. Open the game page to learn more and play when its runtime is ready."}</p>
                     {game.creator_username ? <Link className="catalog-creator-link" href={`/creators/${game.creator_username}`} onClick={(event) => event.stopPropagation()}>by {game.creator_display_name || game.creator_username}</Link> : null}
                   </div>
                   <button type="button" className={saved ? "save-game saved" : "save-game"} onClick={() => toggleSaved(game.id)} aria-label={saved ? `Remove ${game.title} from saved games` : `Save ${game.title}`} aria-pressed={saved}>{saved ? "♥" : "♡"}</button>
