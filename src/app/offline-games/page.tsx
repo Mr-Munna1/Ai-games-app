@@ -212,7 +212,7 @@ export default function OfflineGamesPage() {
   }
 
   return (
-    <PlatformShell active="Offline"><div className="offline-library">
+    <PlatformShell active="Offline library"><div className="offline-library">
         <a href="/explore" style={{ color: "#a8f078", textDecoration: "none", fontSize: 13 }}>← Back to Explore</a>
         <p style={{ marginTop: 34, color: "#a8f078", fontSize: 10, letterSpacing: "0.18em", fontWeight: 700 }}>YOUR DEVICE</p>
         <h1 style={{ margin: "10px 0", fontSize: "clamp(32px, 7vw, 52px)", letterSpacing: "-0.06em" }}>Offline game library</h1>
