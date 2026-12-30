@@ -1,20 +1,20 @@
 import type { createClient } from "@/lib/supabase/server";
+import { parseAiQuotaRpcResult } from "../../../../workers/lib/plan-entitlements.mjs";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 type Quota =
   | { ok: true; plan: "FREE" | "PAID"; maxOutputTokens: number }
   | { ok: false; status: 429 | 503; message: string };
 
-// Call right before contacting the AI provider. Fails closed if the quota cannot be checked.
-// A request counts even if the provider then fails, so it cannot be used to get free retries.
+// The database RPC is the authority for active plan, monthly usage and limits.
 export async function consumeAiRequest(supabase: Client): Promise<Quota> {
   const { data, error } = await supabase.rpc("consume_ai_request");
-  const result = data as { allowed?: boolean; plan?: "FREE" | "PAID"; limit?: number; maxOutputTokens?: number } | null;
-  if (error || !result || !result.plan || typeof result.maxOutputTokens !== "number") {
-    return { ok: false, status: 503, message: "AI usage could not be checked. Confirm migration 0016 is applied." };
-  }
-  if (!result.allowed) {
+  const result = parseAiQuotaRpcResult(data, error);
+  if (!result.ok && result.reason === "exhausted") {
     return { ok: false, status: 429, message: `You have used all ${result.limit} AI requests for this month on the ${result.plan} plan.` };
+  }
+  if (!result.ok) {
+    return { ok: false, status: 503, message: "AI usage could not be checked. Confirm the quota migration and database function are available." };
   }
   return { ok: true, plan: result.plan, maxOutputTokens: result.maxOutputTokens };
 }
