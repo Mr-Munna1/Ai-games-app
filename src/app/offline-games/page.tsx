@@ -55,6 +55,7 @@ export default function OfflineGamesPage() {
   const [active, setActive] = useState<SavedGame | null>(null);
   const [availability, setAvailability] = useState<Record<string, GameAvailability>>({});
   const [ready, setReady] = useState(false);
+  const [storageInfo, setStorageInfo] = useState("");
 
   const checkAvailability = useCallback(async (items: SavedGame[]) => {
     if (!("caches" in window)) {
@@ -93,6 +94,24 @@ export default function OfflineGamesPage() {
       if (cancelled) return;
       setGames(stored);
       setReady(true);
+      if (navigator.storage?.estimate) {
+        try {
+          const estimate = await navigator.storage.estimate();
+          const persisted = navigator.storage.persisted ? await navigator.storage.persisted() : false;
+          const used = typeof estimate.usage === "number" ? estimate.usage : null;
+          const quota = typeof estimate.quota === "number" ? estimate.quota : null;
+          const format = (bytes: number) => bytes >= 1024 * 1024
+            ? (bytes / (1024 * 1024)).toFixed(1) + " MB"
+            : (bytes / 1024).toFixed(0) + " KB";
+          setStorageInfo(used !== null && quota !== null
+            ? "Storage used: " + format(used) + " of " + format(quota) + " · " + (persisted ? "persistent storage granted" : "browser may clear cached data")
+            : persisted ? "Persistent storage granted" : "Browser-managed storage");
+        } catch {
+          setStorageInfo("Storage details are not available on this device.");
+        }
+      } else {
+        setStorageInfo("This browser does not expose storage estimates.");
+      }
       await checkAvailability(stored);
     }
     void load();
@@ -122,6 +141,7 @@ export default function OfflineGamesPage() {
         <p style={{ marginTop: 34, color: "#a8f078", fontSize: 10, letterSpacing: "0.18em", fontWeight: 700 }}>YOUR DEVICE</p>
         <h1 style={{ margin: "10px 0", fontSize: "clamp(32px, 7vw, 52px)", letterSpacing: "-0.06em" }}>Offline game library</h1>
         <p style={{ color: "#98a3b4", lineHeight: 1.7 }}>Games downloaded to this browser. Every listed game asset is checked against the saved build manifest before it can be opened.</p>
+        {storageInfo ? <p role="status" style={{ color: "#8491a2", fontSize: 12, lineHeight: 1.6 }}>{storageInfo}</p> : null}
 
         {active ? (
           <section style={{ marginTop: 24 }}>
