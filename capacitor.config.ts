@@ -9,11 +9,9 @@ const config: CapacitorConfig = {
   appId: "com.aigames.platform",
   appName: "AI Games",
   webDir: "mobile/www",
-  bundledWebRuntime: false,
   server: appUrl ? { url: appUrl, cleartext: false } : undefined,
   android: {
     allowMixedContent: false,
-    captureInput: true,
   },
 };
 
