@@ -18,13 +18,38 @@ function cacheName(game: SavedGame) {
   return `ai-games-build-${game.gameId}-${game.buildSha256}`;
 }
 
-function entryUrl(game: SavedGame) {
+function cacheUrl(game: SavedGame, path: string) {
+  const safePath = path.split("/").map(encodeURIComponent).join("/");
   return new URL(
-    `/__game_cache/${game.gameId}/${game.buildSha256}/index.html`,
+    `/__game_cache/${game.gameId}/${game.buildSha256}/${safePath}`,
     window.location.origin,
   ).toString();
 }
 
+async function verifyCompleteBuild(game: SavedGame) {
+  const cache = await caches.open(cacheName(game));
+  const manifestResponse = await cache.match(cacheUrl(game, ".manifest.json"));
+  if (!manifestResponse) return false;
+  const files = await manifestResponse.json() as Array<{ path: string; size: number; etag: string }>;
+  if (!Array.isArray(files) || files.length === 0 || files.length > 1000) return false;
+  const paths = new Set<string>();
+  let hasEntry = false;
+  for (const file of files) {
+    if (!file || typeof file.path !== "string" || !file.path || file.path.startsWith("/") ||
+      file.path.split("/").some((part) => !part || part === "." || part === ".." || part.includes("\\\\")) ||
+      !Number.isSafeInteger(file.size) || file.size < 0 || typeof file.etag !== "string" || !file.etag || paths.has(file.path)) return false;
+    paths.add(file.path);
+    if (file.path === "index.html") hasEntry = true;
+    const response = await cache.match(cacheUrl(game, file.path));
+    if (!response) return false;
+    const cachedEtag = (response.headers.get("etag") ?? "").replace(/^\"|\"$/g, "");
+    const expectedEtag = file.etag.replace(/^\"|\"$/g, "");
+    if (cachedEtag !== expectedEtag) return false;
+    const contentLength = response.headers.get("content-length");
+    if (contentLength !== null && Number(contentLength) !== file.size) return false;
+  }
+  return hasEntry;
+}
 export default function OfflineGamesPage() {
   const [games, setGames] = useState<SavedGame[]>([]);
   const [active, setActive] = useState<SavedGame | null>(null);
@@ -39,9 +64,7 @@ export default function OfflineGamesPage() {
     const results: Record<string, GameAvailability> = {};
     await Promise.all(items.map(async (game) => {
       try {
-        const cache = await caches.open(cacheName(game));
-        const response = await cache.match(entryUrl(game));
-        results[game.gameId] = response ? "ready" : "missing";
+        results[game.gameId] = await verifyCompleteBuild(game) ? "ready" : "missing";
       } catch {
         results[game.gameId] = "missing";
       }
@@ -98,7 +121,7 @@ export default function OfflineGamesPage() {
         <a href="/explore" style={{ color: "#a8f078", textDecoration: "none", fontSize: 13 }}>← Back to Explore</a>
         <p style={{ marginTop: 34, color: "#a8f078", fontSize: 10, letterSpacing: "0.18em", fontWeight: 700 }}>YOUR DEVICE</p>
         <h1 style={{ margin: "10px 0", fontSize: "clamp(32px, 7vw, 52px)", letterSpacing: "-0.06em" }}>Offline game library</h1>
-        <p style={{ color: "#98a3b4", lineHeight: 1.7 }}>Games downloaded to this browser. Each game is checked against its local entry file before it can be opened.</p>
+        <p style={{ color: "#98a3b4", lineHeight: 1.7 }}>Games downloaded to this browser. Every listed game asset is checked against the saved build manifest before it can be opened.</p>
 
         {active ? (
           <section style={{ marginTop: 24 }}>
@@ -147,7 +170,7 @@ export default function OfflineGamesPage() {
             })}
           </section>
         )}
-        <p style={{ marginTop: 30, color: "#687586", fontSize: 11, lineHeight: 1.6 }}>Storage note: browser or operating-system cleanup can remove cached files. This check confirms the entry file exists; it does not prove every game asset is present or guarantee offline launch after a fresh install.</p>
+        <p style={{ marginTop: 30, color: "#687586", fontSize: 11, lineHeight: 1.6 }}>Storage note: browser or operating-system cleanup can remove cached files. The library verifies every manifest-listed cached asset and its ETag before enabling Play. Browser storage can still be evicted, and a fresh install still needs an online download.</p>
       </div>
     </main>
   );
