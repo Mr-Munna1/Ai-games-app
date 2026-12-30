@@ -841,3 +841,32 @@ test("pagination reports total and has_more without exposing private games", () 
   assert.equal(second.page.has_more, false);
   assert.equal(second.items[0].id, "g1");
 });
+
+import { parseAiQuotaRpcResult, planEntitlements, canUsePlanFeature } from "../lib/plan-entitlements.mjs";
+
+test("AI quota RPC results require a known plan and bounded numeric fields", () => {
+  assert.deepEqual(parseAiQuotaRpcResult({ allowed: true, plan: "FREE", limit: 10, maxOutputTokens: 2048 }), {
+    ok: true, plan: "FREE", limit: 10, maxOutputTokens: 2048,
+  });
+  assert.deepEqual(parseAiQuotaRpcResult({ allowed: false, plan: "PAID", limit: 100, maxOutputTokens: 8192 }), {
+    ok: false, reason: "exhausted", plan: "PAID", limit: 100,
+  });
+  assert.equal(parseAiQuotaRpcResult(null).reason, "unavailable");
+  assert.equal(parseAiQuotaRpcResult({ allowed: true, plan: "ADMIN", limit: 10, maxOutputTokens: 2048 }).reason, "invalid");
+  assert.equal(parseAiQuotaRpcResult({ allowed: true, plan: "FREE", limit: -1, maxOutputTokens: 2048 }).reason, "invalid");
+  assert.equal(parseAiQuotaRpcResult({ allowed: "yes", plan: "FREE", limit: 10, maxOutputTokens: 2048 }).reason, "invalid");
+});
+
+test("free and paid plans share core platform access while paid unlocks advanced AI", () => {
+  const free = planEntitlements("FREE");
+  const paid = planEntitlements("PAID");
+  assert.equal(free.aiStudio, true);
+  assert.equal(free.gamePublishing, true);
+  assert.equal(free.publicGameLibrary, true);
+  assert.equal(free.advancedAiModel, false);
+  assert.equal(paid.advancedAiModel, true);
+  assert.equal(canUsePlanFeature("PAID", "aiStudio"), true);
+  assert.equal(canUsePlanFeature("FREE", "advancedAiModel"), false);
+  assert.equal(canUsePlanFeature("PAID", "adminDashboard"), false);
+  assert.throws(() => planEntitlements("ADMIN"), /unknown subscription plan/);
+});
