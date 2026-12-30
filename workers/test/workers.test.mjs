@@ -37,6 +37,40 @@ test("sandboxed games can fetch their own files", async () => {
   assert.equal(response.headers.get("content-encoding"), null);
 });
 
+test("signed build manifest lists only files from the authorized immutable build", async () => {
+  let requestedPrefix = "";
+  const response = await runtime.fetch(new Request(`https://games.example/manifest/${await token()}/${gameId}`), {
+    GAME_RUNTIME_SIGNING_SECRET: secret,
+    PLATFORM_ORIGIN: "https://platform.example",
+    RUNTIME_BUILDS: {
+      list: async ({ prefix, limit }) => {
+        requestedPrefix = prefix;
+        assert.equal(limit, 1000);
+        return {
+          truncated: false,
+          objects: [
+            { key: `${prefix}index.html`, size: 120, etag: "html-etag" },
+            { key: `${prefix}assets/main.js`, size: 450, etag: "js-etag" },
+            { key: `${gameId}/${"b".repeat(64)}/wrong.js`, size: 1, etag: "wrong" },
+          ],
+        };
+      },
+    },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(requestedPrefix, `${gameId}/${"a".repeat(64)}/`);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+  assert.deepEqual(await response.json(), {
+    gameId,
+    buildSha256: "a".repeat(64),
+    files: [
+      { path: "assets/main.js", size: 450, etag: "js-etag" },
+      { path: "index.html", size: 120, etag: "html-etag" },
+    ],
+    truncated: false,
+  });
+});
+
 test("pre-compressed Unity files get the right headers", async () => {
   const response = await get("Build/game.wasm.br");
   assert.equal(response.headers.get("content-type"), "application/wasm");
