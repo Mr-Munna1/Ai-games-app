@@ -48,7 +48,26 @@ function validateManifest(value: unknown, expectedGameId: string, expectedBuild:
     if (!Number.isSafeInteger(totalBytes)) throw new Error("The game build is too large to inspect.");
   }
   if (!paths.has("index.html")) throw new Error("The game build is missing its entry file.");
-  return { fileCount: manifest.files.length, totalBytes };
+  return { files: manifest.files, fileCount: manifest.files.length, totalBytes };
+}
+
+async function preparePersistentCache() {
+  if (!("serviceWorker" in navigator)) throw new Error("Persistent game downloads are not supported by this browser.");
+  await navigator.serviceWorker.register("/game-cache-sw.js", { scope: "/" });
+  await navigator.serviceWorker.ready;
+  if (!navigator.serviceWorker.controller) {
+    await new Promise<void>((resolve, reject) => {
+      const timeout = window.setTimeout(() => {
+        navigator.serviceWorker.removeEventListener("controllerchange", onChange);
+        reject(new Error("Game storage is still starting. Please try again."));
+      }, 8000);
+      const onChange = () => {
+        window.clearTimeout(timeout);
+        resolve();
+      };
+      navigator.serviceWorker.addEventListener("controllerchange", onChange, { once: true });
+    });
+  }
 }
 
 export function PublicGamePlayer({ slug, title }: { slug: string; title: string }) {
@@ -56,13 +75,16 @@ export function PublicGamePlayer({ slug, title }: { slug: string; title: string 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [manifestSummary, setManifestSummary] = useState("");
+  const [downloadProgress, setDownloadProgress] = useState({ done: 0, total: 0, bytes: 0, totalBytes: 0 });
 
   async function launch() {
     if (loading) return;
     setLoading(true);
     setError("");
     setManifestSummary("");
+    setDownloadProgress({ done: 0, total: 0, bytes: 0, totalBytes: 0 });
     try {
+      await preparePersistentCache();
       const response = await fetch(`/api/games/${encodeURIComponent(slug)}/launch`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -90,29 +112,78 @@ export function PublicGamePlayer({ slug, title }: { slug: string; title: string 
         previewTarget.origin !== trustedOrigin.origin
       ) throw new Error("Game files were blocked because the runtime origin is not trusted.");
 
+      const token = previewTarget.pathname.split("/")[2];
+      if (!token) throw new Error("Game download authorization is invalid.");
       const manifestResponse = await fetch(manifestTarget.toString(), { cache: "no-store" });
       if (!manifestResponse.ok) throw new Error("Could not verify the game files. Please try again.");
-      const manifest = await manifestResponse.json() as unknown;
-      const summary = validateManifest(manifest, result.gameId, result.buildSha256);
-      setManifestSummary(`${summary.fileCount} files · ${formatBytes(summary.totalBytes)}`);
-      setPreviewUrl(previewTarget.toString());
+      const manifest = validateManifest(await manifestResponse.json() as unknown, result.gameId, result.buildSha256);
+      setDownloadProgress({ done: 0, total: manifest.fileCount, bytes: 0, totalBytes: manifest.totalBytes });
+
+      let completed = 0;
+      let downloadedBytes = 0;
+      let cursor = 0;
+      const concurrency = Math.min(3, manifest.files.length);
+      async function downloadWorker() {
+        while (true) {
+          const index = cursor++;
+          if (index >= manifest.files.length) return;
+          const file = manifest.files[index];
+          const assetPath = file.path.split("/").map(encodeURIComponent).join("/");
+          const assetUrl = `/api/game-assets/${encodeURIComponent(token)}/${result.gameId}/${result.buildSha256}/${assetPath}`;
+          let lastError: unknown;
+          for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+              const assetResponse = await fetch(assetUrl, { cache: "no-store" });
+              if (!assetResponse.ok) throw new Error(`A game file could not be downloaded (${assetResponse.status}).`);
+              await assetResponse.arrayBuffer();
+              lastError = null;
+              break;
+            } catch (cause) {
+              lastError = cause;
+            }
+          }
+          if (lastError) throw lastError;
+          completed += 1;
+          downloadedBytes += file.size;
+          setDownloadProgress({ done: completed, total: manifest.fileCount, bytes: downloadedBytes, totalBytes: manifest.totalBytes });
+        }
+      }
+      await Promise.all(Array.from({ length: concurrency }, () => downloadWorker()));
+
+      const cachePrefix = `ai-games-build-${result.gameId}-`;
+      const activeCache = `${cachePrefix}${result.buildSha256}`;
+      const cacheNames = await caches.keys();
+      await Promise.all(cacheNames.filter((name) => name.startsWith(cachePrefix) && name !== activeCache).map((name) => caches.delete(name)));
+
+      const localPreviewUrl = `/api/game-assets/${encodeURIComponent(token)}/${result.gameId}/${result.buildSha256}/index.html`;
+      setManifestSummary(`${manifest.fileCount} files · ${formatBytes(manifest.totalBytes)} saved on this device`);
+      setPreviewUrl(localPreviewUrl);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "This game could not be launched.");
+      setError(cause instanceof Error ? cause.message : "This game could not be downloaded.");
     } finally {
       setLoading(false);
     }
   }
 
+  const progressPercent = downloadProgress.total > 0
+    ? Math.round((downloadProgress.done / downloadProgress.total) * 100)
+    : 0;
+
   return <section className="public-player">
     {!previewUrl ? <div className="public-player-start">
       <span className="player-start-icon">▶</span>
       <h2>Ready to play?</h2>
-      <p>Game files are checked before the isolated player opens. Your platform account stays separate from the game.</p>
+      <p>Game files download automatically before the player opens. Completed files are saved in this browser’s persistent cache.</p>
       <button type="button" className="auth-submit player-launch-button" onClick={launch} disabled={loading}>
-        {loading ? "Checking game files…" : "Play game ↗"}
+        {loading ? "Preparing game…" : "Play game ↗"}
       </button>
+      {loading && downloadProgress.total > 0 ? <div className="game-download-progress" role="status" aria-live="polite">
+        <div><strong>Downloading game</strong><span>{progressPercent}%</span></div>
+        <progress max={downloadProgress.total} value={downloadProgress.done} />
+        <small>{downloadProgress.done} / {downloadProgress.total} files · {formatBytes(downloadProgress.bytes)} / {formatBytes(downloadProgress.totalBytes)}</small>
+      </div> : null}
       {error ? <p className="publish-warning" role="alert">{error}</p> : null}
-      <small>Secure session · Build manifest verified before launch</small>
+      <small>Secure download · Reuses cached files for the same build</small>
     </div> : <div className="public-player-active">
       <div className="public-player-toolbar"><strong>{title}</strong><span>{manifestSummary}</span><button type="button" className="profile-secondary-button" onClick={() => { setPreviewUrl(""); setManifestSummary(""); }}>Close game</button></div>
       <SecureGameFrame previewUrl={previewUrl} title={`${title} game player`} className="public-game-frame" />
