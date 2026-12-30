@@ -870,3 +870,25 @@ test("free and paid plans share core platform access while paid unlocks advanced
   assert.equal(canUsePlanFeature("PAID", "adminDashboard"), false);
   assert.throws(() => planEntitlements("ADMIN"), /unknown subscription plan/);
 });
+
+import { normalizeMobileAppUrl } from "../lib/mobile-config.mjs";
+
+test("Android APP_URL accepts normalized HTTPS deployment URLs", () => {
+  assert.equal(normalizeMobileAppUrl("https://games.example/"), "https://games.example");
+  assert.equal(normalizeMobileAppUrl("https://games.example/platform"), "https://games.example/platform");
+  assert.equal(normalizeMobileAppUrl(undefined), null);
+  assert.equal(normalizeMobileAppUrl("   "), null);
+});
+
+test("Android APP_URL rejects insecure or ambiguous deployment URLs", () => {
+  for (const value of [
+    "http://games.example",
+    "javascript:alert(1)",
+    "https://user:pass@games.example",
+    "https://games.example/?token=secret",
+    "https://games.example/#fragment",
+    "not a URL",
+  ]) {
+    assert.throws(() => normalizeMobileAppUrl(value), /APP_URL/);
+  }
+});
