@@ -710,7 +710,7 @@ test("runtime security headers override untrusted object metadata", async () => 
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   assert.equal(response.headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=()");
   assert.match(response.headers.get("content-security-policy") || "", /frame-ancestors https:/);
-  assert.doesNotMatch(response.headers.get("content-security-policy") || "", /frame-ancestors \\*/);
+  assert.equal((response.headers.get("content-security-policy") || "").includes("frame-ancestors *"), false);
 });
 
 test("runtime rejects oversized preview tokens before storage access", async () => {
